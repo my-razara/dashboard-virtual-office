@@ -2,13 +2,13 @@
 
 Aplikasi pengelolaan Virtual Office: klien & masa sewa, surat/paket masuk, booking ruang meeting, dan tagihan sewa.
 Login memakai akun aplikasi **Prospek** (akses diatur di menu Pengguna → Akses Virtual Office: kelola / lihat).
-Data VO berdiri sendiri (tidak diambil dari Prospek): klien diinput manual, atau data lama di-import dari Excel (menu Klien VO → Import Excel, ada template-nya).
+Klien yang **deal** di Prospek (sudah bayar DP/lunas) dengan layanan *Sewa Virtual Office* atau paket yang termasuk VO masuk otomatis (status "Lengkapi"). Data lama di-import dari Excel (menu Klien VO → Import Excel, ada template-nya); klien lain bisa diinput manual.
 
 Alamat: https://my-razara.github.io/dashboard-virtual-office/
 
 ## Pemasangan (sekali saja)
 
-1. **Update Code.gs Prospek** (perlu fitur `voWho` untuk cek login): buka Apps Script Prospek → tempel Code.gs terbaru →
+1. **Update Code.gs Prospek** (perlu fitur `voWho` & `voClients`): buka Apps Script Prospek → tempel Code.gs terbaru →
    Deploy → Manage deployments → Edit → Version: **New version** → Deploy.
 2. Buat **spreadsheet baru** khusus Virtual Office (jangan pakai spreadsheet Prospek / Finance).
 3. Di spreadsheet itu: Extensions → **Apps Script** → hapus isi `Code.gs` → tempel isi `apps-script/Code.gs` repo ini → Simpan.
