@@ -232,6 +232,17 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 #detDlg{background:var(--bg)}
 @media (max-width:900px){.lsrch{flex:1 1 100%;order:-1!important}}
 @media (max-width:1250px){.g2.setg{grid-template-columns:1fr}}
+/* dashboard */
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dfil{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.dfil .chp{padding:7px 12px;font-size:13px}
+.ddt{display:inline-flex;gap:4px;align-items:center}.ddt input.chp{font-weight:600;color:var(--ink)}
+.dd{display:block;font-size:12px;font-weight:700;color:var(--ink-3)}.dd.up{color:var(--ok-ink)}.dd.dn{color:var(--bad-ink)}
+.g2.dg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.dn{display:flex;gap:14px;align-items:center}.dn svg{flex:none}
+.dlg{flex:1;min-width:0;font-size:13px}.dlg div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.dlg span{color:var(--ink-2)}.dlg b{white-space:nowrap}
+.dlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}.dlg.row{display:flex;gap:16px;margin-top:6px;font-size:12px;flex-wrap:wrap}
+.dsec2{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase;margin:18px 2px 10px}
+@media (max-width:900px){.dmt th:nth-child(3),.dmt td:nth-child(3),.dmt th:nth-child(4),.dmt td:nth-child(4){display:none}.g2.dg{grid-template-columns:1fr}.dfil{overflow-x:auto;flex-wrap:nowrap;width:100%;padding-bottom:2px}.dfil>*{flex:none}}
 </style>
 </head>
 <body data-v="home">
@@ -250,7 +261,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <div class="side-brand"><span class="logo">VO</span><div><b>Virtual Office</b><small>Sewa, surat &amp; ruang meeting</small></div></div>
     <div class="sw" id="appSw"></div>
     <select class="lokSel" data-lok aria-label="Lokasi"></select>
-    <button type="button" class="snav" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Ringkasan</button>
+    <button type="button" class="snav" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
     <button type="button" class="snav" data-view="klien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg>Klien VO<i class="bdg" data-b="klien" hidden></i></button>
     <button type="button" class="snav" data-view="surat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Surat &amp; paket<i class="bdg" data-b="surat" hidden></i></button>
     <button type="button" class="snav" data-view="ruang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ruang meeting</button>
@@ -262,7 +273,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
   </aside>
   <main class="main">
     <header class="top">
-      <div><div class="tdate" id="tDate"></div><h1 id="vTitle">Ringkasan</h1></div>
+      <div><div class="tdate" id="tDate"></div><h1 id="vTitle">Dashboard</h1></div>
       <div class="tr">
         <span class="sync d-only" data-sync></span>
         <select class="pill m-only" data-lok aria-label="Lokasi"></select>
@@ -278,7 +289,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <section class="view" id="v-set"></section>
   </main>
   <nav class="bnav" aria-label="Navigasi">
-    <button type="button" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Ringkasan</button>
+    <button type="button" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
     <button type="button" data-view="klien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6"/></svg>Klien<i class="bdg" data-b="klien" hidden></i></button>
     <button type="button" data-view="surat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Surat<i class="bdg" data-b="surat" hidden></i></button>
     <button type="button" data-view="ruang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ruang</button>
@@ -424,7 +435,7 @@ const sDays=s=>-daysTo(s.tgl);
 const tOpen=t=>!t.lunas;
 
 /* ---------- tampilan umum ---------- */
-const VT={home:"Ringkasan",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang meeting",tagihan:"Tagihan sewa",set:"Pengaturan"};
+const VT={home:"Dashboard",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang meeting",tagihan:"Tagihan sewa",set:"Pengaturan"};
 function setView(v){if(v==="tagihan"){v="klien";kFil="bayar"}if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
   $$("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));render();try{window.scrollTo(0,0)}catch(e){}}
 function themeTxt(){const dark=document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);$$("[data-themetxt]").forEach(e=>e.textContent=dark?"Mode terang":"Mode malam")}
@@ -469,6 +480,71 @@ function waPanjang(k){const d=daysTo(k.habis),h=hargaOf(k);let txt=String(S().wa
     jumlah:h?fN(h.j):"-",ppn:h?fN(h.p):"0",total:h?fN(h.j+h.p):"-"})}
 function waSurat(s){const k=kById(s.klien)||{};return fill(S().wa.surat,{nama:k.nama||kNm(k),perusahaan:kNm(k),jenis:(s.jenis||"surat").toLowerCase(),pengirim:s.dari||"-",tgl:fmtD(s.tgl),lokasi:lokNm(k.lokasi)})}
 
+/* ---------- Dashboard (rentang tanggal) ---------- */
+let dPer=ls.get("vo_dper","month"),dF=ls.get("vo_df",""),dT=ls.get("vo_dt","");
+const DCOL=["#0F8B8D","#3B47D9","#E8A33B","#12A150","#D92D20","#7C86FF","#8A93A6"];
+const isoD=t=>t.toISOString().slice(0,10);
+function dRange(){
+  const t=new Date(TODAY+"T00:00:00Z"),y=t.getUTCFullYear(),m=t.getUTCMonth();
+  let f,e,lbl;
+  if(dPer==="week"){const w=(t.getUTCDay()+6)%7;f=addD(TODAY,-w);e=addD(f,6);lbl="Minggu ini"}
+  else if(dPer==="lastmonth"){f=isoD(new Date(Date.UTC(y,m-1,1)));e=isoD(new Date(Date.UTC(y,m,0)));lbl=BLN_L[(m+11)%12]+" "+(m?y:y-1)}
+  else if(dPer==="year"){f=y+"-01-01";e=y+"-12-31";lbl="Tahun "+y}
+  else if(dPer==="custom"){f=dF||TODAY.slice(0,8)+"01";e=dT||TODAY;if(f>e)[f,e]=[e,f];lbl=fmtD(f)+" – "+fmtD(e)}
+  else{f=TODAY.slice(0,8)+"01";e=isoD(new Date(Date.UTC(y,m+1,0)));lbl=BLN_L[m]+" "+y}
+  const n=Math.round((new Date(e+"T00:00:00Z")-new Date(f+"T00:00:00Z"))/864e5)+1;
+  return {f,t:e,pf:addD(f,-n),pt:addD(f,-1),lbl,n};
+}
+const inR=(d,f,t)=>!!d&&String(d).slice(0,10)>=f&&String(d).slice(0,10)<=t;
+function dMetrics(f,t){
+  const K=D.klien.filter(inLok),kid=new Set(K.map(k=>k.id));
+  const TG=D.tagihan.filter(x=>kid.has(x.klien)),BK=D.booking.filter(b=>!LOK||b.lokasi===LOK);
+  const lunas=TG.filter(x=>inR(x.lunas,f,t));
+  const sewa=lunas.reduce((a,x)=>a+N(x.nominal),0);
+  const bkR=BK.filter(b=>inR(b.tgl,f,t)),ruang=bkR.reduce((a,b)=>a+N(b.biaya),0),jam=bkR.reduce((a,b)=>a+(mins(b.selesai)-mins(b.mulai))/60,0);
+  const baru=K.filter(k=>inR(k.mulai,f,t));
+  const panjang=lunas.filter(x=>N(x.bulan)>0||x.terap==="ya");
+  const stop=K.filter(k=>k.status==="berhenti"&&inR(k.habis,f,t));
+  const jt=K.filter(k=>k.status!=="berhenti"&&inR(k.habis,f,t));
+  const surat=D.surat.filter(s=>kid.has(s.klien)&&inR(s.tgl,f,t));
+  return {sewa,ruang,uang:sewa+ruang,jam,nBk:bkR.length,baru,panjang,stop,jt,surat,lunas};
+}
+function dDonut(rows,fmt){
+  const T=rows.reduce((a,x)=>a+x.v,0)||1;let off=25;
+  const segs=rows.map((x,i)=>{const p=x.v/T*100,s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${DCOL[i%DCOL.length]}" stroke-width="7" stroke-dasharray="${p.toFixed(2)} ${(100-p).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"><title>${esc(x.k)}: ${fmt(x.v)}</title></circle>`;off-=p;return s}).join("");
+  return `<div class="dn"><svg viewBox="0 0 42 42" width="108" height="108" role="img" aria-label="Grafik lingkaran"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="7"/>${rows.length?segs:""}</svg>
+    <div class="dlg">${rows.length?rows.map((x,i)=>`<div><span><i style="background:${DCOL[i%DCOL.length]}"></i>${esc(x.k)}</span><b>${fmt(x.v)}</b></div>`).join(""):`<div><span class="mu">Belum ada data</span></div>`}</div></div>`;
+}
+function rDash(){
+  const R=dRange(),c=dMetrics(R.f,R.t),p=dMetrics(R.pf,R.pt);
+  const dl=(a,b)=>{if(!a&&!b)return `<span class="dd">sama</span>`;if(!b)return `<span class="dd up">baru</span>`;const d=Math.round((a-b)/Math.abs(b)*100);return d?`<span class="dd ${d>0?"up":"dn"}" title="dibanding periode sebelumnya">${d>0?"▲":"▼"} ${Math.abs(d)}%</span>`:`<span class="dd">sama</span>`};
+  const K=D.klien.filter(inLok),aktifNow=K.filter(k=>["aktif","habis"].includes(kState(k)));
+  let h=`<div class="dtop"><span class="mu" style="font-size:13px;font-weight:600">Periode: ${esc(R.lbl)} <span style="font-weight:500">· ▲▼ dibanding periode sebelumnya</span></span><div class="dfil">${[["week","Minggu ini"],["month","Bulan ini"],["lastmonth","Bulan lalu"],["year","Tahun ini"],["custom","📅 Pilih tanggal"]].map(([k,l])=>`<button type="button" class="chp${dPer===k?" on":""}" data-dper="${k}">${l}</button>`).join("")}
+    ${dPer==="custom"?`<span class="ddt"><input type="date" class="chp" data-df value="${esc(R.f)}" aria-label="Dari"><span class="mu">–</span><input type="date" class="chp" data-dt value="${esc(R.t)}" aria-label="Sampai"></span>`:""}</div></div>`;
+  const k=(l,v,s,go)=>`<div class="card k${go?" click":""}"${go||""}><small>${l}</small><b class="num">${v}</b>${s}</div>`;
+  h+=`<div class="kpis">${k("Uang masuk <span title=\"Tagihan sewa yang lunas + biaya ruang meeting. Pembayaran klien baru dicatat di Prospek.\">ⓘ</span>",rpS(c.uang),dl(c.uang,p.uang))}${k("Klien baru",c.baru.length,dl(c.baru.length,p.baru.length))}${k("Perpanjangan lunas",c.panjang.length,dl(c.panjang.length,p.panjang.length))}
+    ${k("Berhenti",c.stop.length,c.stop.length?`<span class="dd dn">tidak perpanjang</span>`:`<span class="dd">&nbsp;</span>`)}${k("Ruang meeting",jamTxt(c.jam),`<span class="dd">${c.nBk} booking · ${rpS(c.ruang)}</span>`)}</div>`;
+  // grafik per bulan (tahun dari akhir periode)
+  const Y=R.t.slice(0,4),cm=TODAY.slice(0,7),ms=[];
+  for(let i=1;i<=12;i++){const ym=Y+"-"+pad(i);if(ym>cm)break;const me=isoD(new Date(Date.UTC(+Y,i,0))),x=dMetrics(ym+"-01",me);
+    const akt=K.filter(q=>q.mulai&&q.mulai<=me&&q.habis&&q.habis>=me).length;ms.push({l:BLN[i-1],s:x.sewa,r:x.ruang,b:x.baru.length,akt})}
+  const mx=Math.max(1,...ms.map(x=>x.s+x.r)),ma=Math.max(1,...ms.map(x=>x.akt)),W=600,H=190,cw=(W-40)/12;
+  const bars=ms.map((x,i)=>{const cx=30+i*cw+cw/2,hs=x.s/mx*140,hr=x.r/mx*140,bw=Math.min(22,cw-10);
+    return `<rect x="${cx-bw/2}" y="${165-hs}" width="${bw}" height="${hs}" rx="3" fill="#0F8B8D"><title>${x.l}: sewa ${rp(x.s)}</title></rect><rect x="${cx-bw/2}" y="${165-hs-hr}" width="${bw}" height="${hr}" rx="3" fill="#E8A33B"><title>${x.l}: ruang meeting ${rp(x.r)}</title></rect>
+      <circle cx="${cx}" cy="${165-x.akt/ma*140}" r="3.5" fill="#3B47D9"><title>${x.l}: ${x.akt} klien aktif</title></circle><text x="${cx}" y="182" text-anchor="middle" font-size="10" fill="var(--ink-3)">${x.l}</text>`}).join("");
+  const line=ms.map((x,i)=>`${30+i*cw+cw/2},${165-x.akt/ma*140}`).join(" ");
+  h+=`<div class="g2 dg"><div class="card"><h3>Per bulan <small>${Y}</small></h3><div class="tw"><svg class="dch" viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><line x1="20" x2="${W-10}" y1="165" y2="165" stroke="var(--line)"/>${bars}<polyline points="${line}" fill="none" stroke="#3B47D9" stroke-width="2" opacity=".7"/></svg></div>
+    <div class="dlg row"><span><i style="background:#0F8B8D"></i>Uang sewa</span><span><i style="background:#E8A33B"></i>Ruang meeting</span><span><i style="background:#3B47D9"></i>Klien aktif</span></div>
+    <div class="tw"><table class="tb dmt" style="margin-top:8px"><thead><tr><th>Bulan</th><th class="r">Uang sewa</th><th class="r">Ruang meeting</th><th class="r">Klien baru</th><th class="r">Klien aktif</th></tr></thead><tbody>${ms.slice().reverse().map(x=>`<tr><td style="white-space:nowrap">${x.l} ${Y.slice(2)}</td><td class="r">${rp(x.s)}</td><td class="r">${rp(x.r)}</td><td class="r">${x.b}</td><td class="r">${x.akt}</td></tr>`).join("")}</tbody></table></div></div>`;
+  const pk={},lk={};aktifNow.forEach(q=>{pk[q.paket||"–"]=(pk[q.paket||"–"]||0)+1;lk[lokNm(q.lokasi)]=(lk[lokNm(q.lokasi)]||0)+1});
+  const rows=o=>Object.entries(o).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+  h+=`<div><div class="card" style="margin-bottom:12px"><h3>Klien aktif per paket <small>${aktifNow.length} klien</small></h3>${dDonut(rows(pk),v=>v+" klien")}</div>
+    ${Object.keys(lk).length>1?`<div class="card" style="margin-bottom:12px"><h3>Per lokasi</h3>${dDonut(rows(lk),v=>v+" klien")}</div>`:""}
+    <div class="card"><h3>Habis di periode ini <small>${c.jt.length} klien</small></h3>${c.jt.length?`<table class="tb"><tbody>${c.jt.sort((a,b)=>a.habis.localeCompare(b.habis)).slice(0,8).map(q=>`<tr class="cl" data-k="${esc(q.id)}"><td><b>${esc(kNm(q))}</b><small>${fmtD(q.habis)}</small></td><td class="r">${kTag(q)}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">Tidak ada.</p>`}</div></div></div>`;
+  h+=`<div class="dsec2">Hari ini</div>`;
+  return h;
+}
+
 /* ---------- Ringkasan ---------- */
 function rHome(){
   const K=D.klien.filter(inLok),ing=N(S().ingat||30);
@@ -481,6 +557,7 @@ function rHome(){
   if(D.baru)h+=`<div class="banner">✨ ${D.baru} klien baru masuk otomatis dari Prospek (sudah deal). Lengkapi tanggal mulai &amp; lama sewanya di menu Klien VO.</div>`;
   if(D.auto)h+=`<div class="banner">🧾 ${D.auto} tagihan perpanjangan dibuat otomatis untuk klien yang mau habis. Cek di menu <a href="#" data-go="klien" data-kf="bayar">Klien VO → Belum bayar</a>.</div>`;
   if(D.syncErr)h+=`<div class="banner w">Klien dari Prospek belum bisa diambil: ${esc(D.syncErr)}</div>`;
+  h+=rDash();
   if(!D.klien.length&&canW())h+=`<div class="banner">Belum ada klien. Klien yang deal di Prospek (Sewa VO / paket termasuk VO) masuk otomatis. Data lama bisa dimasukkan sekaligus lewat <a href="#" data-act="import">Import Excel</a>.</div>`;
   h+=`<div class="kpis">
     <div class="card k click" data-go="klien" data-kf="semua"><small>Klien aktif</small><b class="num">${aktif.length}</b><span style="color:var(--ok-ink)">${newM?"+"+newM+" mulai bulan ini":"&nbsp;"}</span></div>
@@ -1135,6 +1212,7 @@ document.addEventListener("click",e=>{
   const nw=t.closest("[data-new]");if(nw){const d=nw.closest("dialog");if(d&&d.id==="addDlg")d.close();const k=nw.dataset.new;openEd(k,null);return}
   const go=t.closest("[data-go]");if(go){if(go.dataset.kf)kFil=go.dataset.kf;if(go.dataset.go==="surat")sFil="menunggu";if(go.dataset.go==="tagihan")tFil="belum";setView(go.dataset.go);return}
   if(t.closest("a.wa")){const ws=t.closest("[data-waS]");if(ws&&canW())quick("surat",ws.dataset.was,{wa:TODAY},"Ditandai: WA terkirim");return}
+  const dp=t.closest("[data-dper]");if(dp){dPer=dp.dataset.dper;ls.set("vo_dper",dPer);if(dPer==="custom"&&!dF){dF=TODAY.slice(0,8)+"01";dT=TODAY}rHome();return}
   const kf=t.closest("[data-kf]");if(kf){kFil=kf.dataset.kf;rKlien();return}
   const sf=t.closest("[data-sf]");if(sf){sFil=sf.dataset.sf;rSurat();return}
   const tf=t.closest("[data-tf]");if(tf){tFil=tf.dataset.tf;rTagihan();return}
@@ -1182,6 +1260,7 @@ document.addEventListener("change",e=>{
   if(t.matches("[data-ttdquick]")&&t.files[0]){(async()=>{try{const url=await ttdFromFile(t.files[0]);
     const res=await call("saveSettings",{settings:Object.assign({},S(),{ttd:Object.assign({},S().ttd,{img:url})})});D.settings=res.settings;normSet();D.ver=res.ver;sSet(D);SE=null;
     const w=$("#ttdWarn");if(w)w.outerHTML=`<div class="full banner" style="margin:0">✓ Tanda tangan + cap tersimpan. Kontrak berikutnya otomatis memakai gambar ini.</div>`;toast("Tanda tangan tersimpan")}catch(x){toast(x.message)}})();return}
+  if(t.matches("[data-df],[data-dt]")&&t.value){if(t.matches("[data-df]"))dF=t.value;else dT=t.value;if(dF&&dT&&dF>dT)[dF,dT]=[dT,dF];ls.set("vo_df",dF);ls.set("vo_dt",dT);rHome();return}
   if(t.matches("[data-lok]")){LOK=t.value;ls.set("vo_lok",LOK);$$("[data-lok]").forEach(s=>s.value=LOK);render();return}
   if(t.closest("#edFrm"))edSync(t.name);
 });
