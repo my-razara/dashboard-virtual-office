@@ -1,8 +1,8 @@
 /**
  * Virtual Office — backend Google Apps Script
  * Pasang di spreadsheet KHUSUS Virtual Office (bukan spreadsheet Prospek / Finance).
- * Login memakai akun aplikasi Prospek: token dicek ke server Prospek (voWho).
- * Klien VO baru diambil otomatis dari Prospek (layanan Sewa Virtual Office / paket yang termasuk VO, sudah bayar DP/lunas).
+ * Login memakai akun aplikasi Prospek: token dicek ke server Prospek (voWho). Data VO TIDAK diambil dari Prospek:
+ * klien diinput manual atau di-import dari Excel (data lama).
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
  * Update berikutnya: Deploy → Manage deployments → Edit → Version: New version (URL tetap).
@@ -76,6 +76,7 @@ function route_(q) {
     case 'upload': return upload(q.token, q.name, q.mime, q.data);
     case 'kontrak': return kontrak(q.token, q.id, q.rec || {});
     case 'cek': return cek(q.k);
+    case 'importKlien': return importKlien(q.token, q.rows);
   }
   throw new Error('UNKNOWN');
 }
@@ -221,44 +222,10 @@ function prospek_(action, token, extra) {
 
 function writer_(u) { if (u.vo !== 'kelola') throw new Error('Akun ini hanya bisa melihat data Virtual Office'); }
 
-/* ---------------- klien otomatis dari Prospek ---------------- */
-function sync_(token, force) {
-  const c = CacheService.getScriptCache();
-  if (!force && c.get('SYNC')) return 0;
-  let list;
-  try { list = prospek_('voClients', token, {}); } catch (e) { if (e.message === 'AUTH' || e.message === 'NOVO') throw e; return 0; }
-  c.put('SYNC', '1', 120);
-  const lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try {
-    const have = {};
-    read_('klien').forEach(k => { if (k.proId) have[k.proId] = 1; });
-    const set = readSet_(), lok = set.lokasi || [];
-    const pk = (set.paket || []).map(p => p.n);
-    let n = 0;
-    list.forEach(p => {
-      if (!p.id || have[p.id]) return;
-      const vo = norm_(p.vo), L = lok.find(l => vo && (norm_(l.n) === vo || vo.indexOf(norm_(l.n)) >= 0 || norm_(l.n).indexOf(vo) >= 0)) || lok[0] || {};
-      const paket = pk.find(x => norm_(x) === norm_(p.paketVo)) || pk.find(x => norm_(x) === norm_(p.paket)) || p.paketVo || '';
-      const t = now_();
-      write_('klien', {
-        id: uid_(), perusahaan: p.perusahaan || p.nama || '', nama: p.nama || '', wa: p.wa || '', email: p.email || '',
-        lokasi: L.id || '', paket: paket, harga: '', ppn: 'ya', mulai: '', lama: '', habis: '', status: 'baru', catatan: '', sumber: 'prospek', proId: p.id,
-        proInfo: [p.layanan, p.paket, p.brand, p.pic ? 'PIC ' + p.pic : '', p.tglLunas ? 'lunas ' + p.tglLunas : (p.tglDp ? 'DP ' + p.tglDp : '')].filter(String).join(' · '),
-        dibuat: t, diubah: t, oleh: 'Prospek'
-      });
-      n++;
-    });
-    if (n) bump_();
-    return n;
-  } finally { lock.releaseLock(); }
-}
-
 /* ---------------- API ---------------- */
 function getAll(token, force) {
   const u = who_(token);
-  let baru = 0, syncErr = '';
-  try { baru = sync_(token, !!force); } catch (e) { if (e.message === 'AUTH' || e.message === 'NOVO') throw e; syncErr = e.message; }
-  const out = { user: u, settings: readSet_(), ver: ver_(), baru: baru, syncErr: syncErr };
+  const out = { user: u, settings: readSet_(), ver: ver_() };
   KIND.forEach(k => { out[k] = read_(k).map(o => { delete o._row; return o; }); });
   return out;
 }
@@ -362,7 +329,6 @@ function del(token, kind, id) {
     const cur = read_(kind).find(x => x.id === id);
     if (!cur) return { ver: ver_() };
     if (kind === 'klien') {
-      if (cur.proId) throw new Error('Klien dari Prospek tidak bisa dihapus (akan masuk lagi otomatis). Ubah statusnya jadi Berhenti.');
       if (read_('surat').some(s => s.klien === id) || read_('booking').some(b => b.klien === id) || read_('tagihan').some(t => t.klien === id))
         throw new Error('Klien ini masih punya surat / booking / tagihan. Ubah statusnya jadi Berhenti saja.');
     }
@@ -462,6 +428,54 @@ function cek(kode) {
   return { ok: true, perusahaan: k.perusahaan || k.nama, lokasi: L.n || '', alamat: L.alamat || '', paket: k.paket, mulai: k.mulai, habis: k.habis, skd: k.skd, status: st, penerbit: set.kop.nama, cek: t };
 }
 
+// import data klien lama dari Excel (sudah dipetakan & dibersihkan di aplikasi)
+function importKlien(token, rows) {
+  const u = who_(token); writer_(u);
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Tidak ada data untuk di-import');
+  if (rows.length > 2000) throw new Error('Maksimal 2000 baris sekali import');
+  const set = readSet_(), lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const have = {}; read_('klien').forEach(k => { have[norm_(k.perusahaan || k.nama)] = 1; });
+    const lok = set.lokasi || [], t = now_(), list = []; let dup = 0, bad = 0;
+    rows.forEach(r => {
+      let o;
+      try { o = clean_('klien', Object.assign({}, r, { id: '' }), set, u); } catch (e) { bad++; return; }
+      const key = norm_(o.perusahaan || o.nama);
+      if (have[key]) { dup++; return; }
+      have[key] = 1;
+      const L = lok.find(l => l.id === o.lokasi) || lok.find(l => norm_(l.n) === norm_(r.lokasi)) || lok[0] || {};
+      o.lokasi = L.id || '';
+      o.id = uid_(); o.sumber = 'import'; o.proId = ''; o.proInfo = ''; o.kode = ''; o.skd = String(r.skd || '').slice(0, 60); o.skdTgl = '';
+      o.habis = isD_(r.habis) ? r.habis : habisOf_(o.mulai, o.lama);
+      o.status = r.status === 'berhenti' ? 'berhenti' : (o.habis ? 'aktif' : 'baru');
+      if (o.ppn === undefined) o.ppn = 'ya';
+      o.dibuat = t; o.diubah = t;
+      list.push(o);
+    });
+    appendMany_('klien', list);
+    if (list.length) bump_();
+    return { masuk: list.length, dobel: dup, gagal: bad, ver: ver_() };
+  } finally { lock.releaseLock(); }
+}
+
+function appendMany_(k, list) {
+  if (!list.length) return;
+  const sh = ss_().getSheetByName(SH[k]), nc = sh.getLastColumn();
+  const head = sh.getRange(1, 1, 1, nc).getValues()[0].map(String);
+  const r0 = sh.getLastRow() + 1;
+  F[k].forEach(f => { if (TXT[f[0]]) { const i = head.indexOf(f[1]); if (i >= 0) sh.getRange(r0, i + 1, list.length, 1).setNumberFormat('@'); } });
+  sh.getRange(r0, 1, list.length, nc).setValues(list.map(o => { const r = new Array(nc).fill(''); F[k].forEach(f => { const i = head.indexOf(f[1]); if (i >= 0 && o[f[0]] !== undefined) r[i] = o[f[0]]; }); return r; }));
+}
+
+// Jalankan manual (sekali) dari editor kalau ingin menghapus klien yang dulu sempat masuk otomatis dari Prospek
+function hapusKlienDariProspek() {
+  const pakai = {}; ['surat', 'booking', 'tagihan'].forEach(k => read_(k).forEach(x => { pakai[x.klien] = 1; }));
+  const sh = ss_().getSheetByName(SH.klien), all = read_('klien').filter(k => k.sumber === 'prospek' && !pakai[k.id]);
+  all.sort((a, b) => b._row - a._row).forEach(k => sh.deleteRow(k._row));
+  if (all.length) bump_();
+  Logger.log('Dihapus: ' + all.length + ' klien');
+}
+
 function upload(token, name, mime, data) {
   const u = who_(token); writer_(u);
   if (!/^image\/|^application\/pdf$/.test(String(mime || ''))) throw new Error('Hanya foto atau PDF');
@@ -481,6 +495,6 @@ function upload(token, name, mime, data) {
 function setup() {
   ensure_();
   DriveApp.getRootFolder();
-  UrlFetchApp.fetch(PROSPEK_API + '?ping=1', { muteHttpExceptions: true });
+  UrlFetchApp.fetch(PROSPEK_API + '?ping=1', { muteHttpExceptions: true });   // izin cek login ke Prospek
   Logger.log('Siap. Sheet: ' + ss_().getSheets().map(s => s.getName()).join(', '));
 }
