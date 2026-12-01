@@ -391,6 +391,7 @@ function save(token, kind, rec) {
       const mulai = o.mulai !== undefined ? o.mulai : (cur && cur.mulai), lama = o.lama !== undefined ? o.lama : (cur && cur.lama);
       // habis sewa ikut hitungan mulai + lama, kecuali diisi manual (rec.habisManual)
       if (rec.habisManual && isD_(rec.habis)) o.habis = rec.habis;
+      else if (cur && isD_(cur.habis) && String(mulai || '') === String(cur.mulai || '') && Number(lama || 0) === Number(cur.lama || 0)) o.habis = cur.habis;   // tanggal tidak diubah → habis tetap
       else o.habis = habisOf_(mulai, lama);
       if (o.habis && (!o.status || o.status === 'baru')) o.status = 'aktif';
       if (!o.status) o.status = o.habis ? 'aktif' : 'baru';
