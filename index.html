@@ -816,7 +816,8 @@ const ALAMAT_AMINTA="Plaza Aminta Lantai 5/504\nJalan Let. Jen. TB Simatupang Ka
 const BLN_X=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 const fmtX=d=>d?String(d).slice(8,10)+"-"+BLN_X[+String(d).slice(5,7)-1]+"-"+String(d).slice(2,4):"";   // 03-Jul-25
 const lamaKata=n=>{n=N(n);if(!n)return "";return n%12===0?(n/12)+" Tahun":n+" Bulan"};
-const cekUrl=kode=>(CFG.CEK_URL||location.origin+location.pathname.replace(/[^/]*$/,"")+"cek.html")+"?k="+encodeURIComponent(kode);
+// QR mengarah langsung ke web app Apps Script (link acak, tanpa nama akun). cek.html lama tetap jalan untuk QR yang sudah tercetak.
+const cekUrl=kode=>(CFG.CEK_URL||CFG.API_URL||location.origin+location.pathname.replace(/[^/]*$/,"")+"cek.html")+"?k="+encodeURIComponent(kode);
 const lokAlamat=L=>(L&&L.alamat)||(L&&/aminta/i.test(L.n)?ALAMAT_AMINTA:"")||S().kop.alamat||"";
 async function ttdFromFile(f){
   const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Gambar tidak bisa dibaca"));i.src=URL.createObjectURL(f)});
