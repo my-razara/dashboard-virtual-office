@@ -235,12 +235,17 @@ function sync_(token, force) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     const all = read_('klien'), have = {}, byName = {};
-    all.forEach(k => { if (k.proId) have[k.proId] = 1; else byName[norm_(k.perusahaan || k.nama)] = k; });
+    all.forEach(k => { if (k.proId) have[k.proId] = k; else byName[norm_(k.perusahaan || k.nama)] = k; });
     const set = readSet_(), lok = set.lokasi || [], pk = (set.paket || []).map(p => p.n);
     const baru = []; let n = 0;
     list.forEach(p => {
-      if (!p.id || have[p.id]) return;
+      if (!p.id) return;
       const info = [p.layanan, p.paket, p.brand, p.pic ? 'PIC ' + p.pic : '', p.tglLunas ? 'lunas ' + p.tglLunas : (p.tglDp ? 'DP ' + p.tglDp : '')].filter(String).join(' · ');
+      if (have[p.id]) {   // sudah terhubung → perbarui info pembayaran (DP → lunas) dari Prospek
+        const k = have[p.id];
+        if (k.proInfo !== info) { write_('klien', { proInfo: info }, k._row); n++; }
+        return;
+      }
       const ada = byName[norm_(p.perusahaan || p.nama)];
       if (ada) {   // sudah ada (mis. dari import Excel / input manual) → cukup dihubungkan, isi yang masih kosong
         const o = { proId: p.id, proInfo: info, diubah: now_() };
@@ -497,6 +502,8 @@ function kontrak(token, id, r) {
   try {
     const k = read_('klien').find(x => x.id === id);
     if (!k) throw new Error('Klien tidak ditemukan');
+    const blok = kontrakBlok_(k);
+    if (blok) throw new Error(blok);
     const set = readSet_(), o = { diubah: now_(), oleh: u.name };
     ['npwp', 'jabatan', 'nama', 'email', 'wa'].forEach(f => { if (r[f] !== undefined) o[f] = String(r[f] || '').trim().slice(0, 200); });
     const tgl = isD_(r.tgl) ? r.tgl : (k.mulai || today_());
@@ -513,6 +520,14 @@ function kontrak(token, id, r) {
     const out = read_('klien').find(x => x.id === id); delete out._row;
     return { rec: out, skdLast: set.skd.last, ver: ver_() };
   } finally { lock.releaseLock(); }
+}
+
+// kontrak baru bisa dibuat setelah lunas: tidak ada tagihan sewa yang belum lunas, dan (klien dari Prospek) sudah lunas di Prospek
+function kontrakBlok_(k) {
+  if (!isD_(k.habis)) return 'Isi dulu masa sewa klien ini';
+  if (read_('tagihan').some(t => t.klien === k.id && !t.lunas)) return 'Kontrak bisa dibuat setelah tagihan sewa klien ini lunas';
+  if (k.proId && !/lunas \d{4}-\d{2}-\d{2}/.test(k.proInfo || '')) return 'Kontrak bisa dibuat setelah pembayaran klien ini lunas di Prospek';
+  return '';
 }
 
 // halaman cek keaslian (QR di kontrak) — tanpa login, hanya data ringkas
