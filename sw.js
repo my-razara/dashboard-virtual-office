@@ -1,5 +1,5 @@
 // Naikkan angka versi ini setiap kali file aplikasi di-update.
-const CACHE = "vo-v3";
+const CACHE = "vo-v4";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 const LIB_CACHE = "vo-lib";
@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin === location.origin && url.pathname.indexOf(new URL(self.registration.scope).pathname) === 0) {
     e.respondWith(caches.open(CACHE).then(async c => {
-      const key = req.mode === "navigate" ? "./index.html" : req;
+      const key = req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname) ? "./index.html" : req;
       const cached = await c.match(key, { ignoreSearch: true });
       const net = fetch(req).then(r => { if (r && r.ok) c.put(key, r.clone()); return r; }).catch(() => null);
       e.waitUntil(net);

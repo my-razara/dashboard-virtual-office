@@ -364,7 +364,10 @@ const VT={home:"Ringkasan",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang m
 function setView(v){if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
   $$("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));render();try{window.scrollTo(0,0)}catch(e){}}
 function themeTxt(){const dark=document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);$$("[data-themetxt]").forEach(e=>e.textContent=dark?"Mode terang":"Mode malam")}
-function applyUser(){
+function normSet(){const s=D.settings;
+  s.kop=Object.assign({nama:"PT. Vorent Office Indonesia",singkat:"Vorent Office",propinsi:"Jakarta Selatan",situs:"www.vorentoffice.co.id",alamat:"Plaza Aminta Lantai 5/504\nJl TB Simatupang Kav.10 - Pondok Pinang\nKebayoran Lama - Jakarta Selatan 12310",email:"vorentoffice@gmail.com",telp:"021-7511922",kota:"Jakarta",bank:"BCA | 217-047-1469\nMandiri | 101-00-1185282-7",bankNama:"PT Vorent Office Indonesia"},s.kop||{});
+  s.ttd=Object.assign({nama:"Heru Prabowo",jabatan:"Direktur Utama",img:""},s.ttd||{});s.skd=Object.assign({last:0,format:"{no}/{bln}/BSC/VOI/{thn}"},s.skd||{});if(s.syarat==null)s.syarat=""}
+function applyUser(){normSet();
   const u=D.user,ini=(u.name||"?").trim().charAt(0).toUpperCase();
   $$("[data-ini]").forEach(e=>e.textContent=ini);$$("[data-uname]").forEach(e=>e.textContent=u.name);
   $$("[data-urole]").forEach(e=>e.textContent="Virtual Office "+(u.vo==="kelola"?"kelola":"lihat"));
@@ -451,8 +454,8 @@ function openKlien(id){
     <span>Lokasi</span><b>${esc(lokNm(k.lokasi))}</b><span>Paket</span><b>${esc(k.paket||"–")}</b>
     <span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b><span>Lama</span><b>${lamaTxt(k.lama)}</b><span>Harga perpanjangan</span><b>${N(k.harga)?rp(k.harga)+(k.ppn==="tidak"?" (tanpa PPN)":" + PPN 11% = "+rp(N(k.harga)+Math.round(N(k.harga)*.11))):`<span class="mu">belum diisi</span>`}</b>
     ${J?`<span>Ruang meeting</span><b>sisa ${jamTxt(Math.max(0,J-usedJam(id,ym)))} dari ${jamTxt(J)} bulan ini</b>`:""}
-    ${k.proInfo?`<span>Info Prospek</span><b>${esc(k.proInfo)}</b>`:""}${k.catatan?`<span>Catatan</span><b>${esc(k.catatan)}</b>`:""}</div>
-    <div class="acts">${canW()?`<button class="btn primary" type="button" data-kedit="${esc(id)}">${st==="baru"?"Lengkapi data sewa":"Ubah"}</button>${k.habis?`<button class="btn" type="button" data-kpj="${esc(id)}">Perpanjang</button>`:""}`:""}
+    ${k.skd?`<span>No. surat domisili</span><b>${esc(k.skd)}</b>`:""}${k.proInfo?`<span>Info Prospek</span><b>${esc(k.proInfo)}</b>`:""}${k.catatan?`<span>Catatan</span><b>${esc(k.catatan)}</b>`:""}</div>
+    <div class="acts">${canW()?`<button class="btn primary" type="button" data-kedit="${esc(id)}">${st==="baru"?"Lengkapi data sewa":"Ubah"}</button>${k.habis?`<button class="btn" type="button" data-kpj="${esc(id)}">Perpanjang</button>`:""}`:""}${k.habis&&(canW()||k.kode)?`<button class="btn" type="button" data-kkon="${esc(id)}">📄 Kontrak &amp; surat domisili</button>`:""}
     ${k.habis&&st!=="berhenti"?waBtn(k.wa,waPanjang(k)).replace(">WA<",">WA ingatkan<"):""}</div>`;
   h+=`<div class="dsec">Surat &amp; paket (${SU.length})</div>${SU.length?`<table class="tb"><tbody>${SU.slice(0,8).map(s=>`<tr class="cl" data-s="${esc(s.id)}"><td>${esc(s.jenis)} · ${esc(s.dari||"-")}<small>${fmtD(s.tgl)}</small></td><td class="r">${sTag(s)}</td></tr>`).join("")}</tbody></table>`:`<p class="mu" style="margin:4px 0">Belum ada.</p>`}
     <div class="dsec">Ruang meeting (${BK.length})</div>${BK.length?`<table class="tb"><tbody>${BK.slice(0,6).map(b=>`<tr class="cl" data-b="${esc(b.id)}"><td>${fmtD(b.tgl)} · ${esc(b.mulai)}–${esc(b.selesai)}<small>${esc((ruangOf(b.lokasi,b.ruang)||{}).n||"")}</small></td><td class="r">${N(b.biaya)?rp(b.biaya):`<span class="t ok">gratis</span>`}</td></tr>`).join("")}</tbody></table>`:`<p class="mu" style="margin:4px 0">Belum ada.</p>`}
@@ -527,22 +530,183 @@ function rSet(){
   if(!SE)SE=JSON.parse(JSON.stringify(S()));
   const ro=!canW(),dis=ro?" disabled":"";
   let h=`${ro?`<div class="banner w">Akun ini hanya bisa melihat. Pengaturan diubah oleh akun dengan akses kelola.</div>`:""}<div class="g2"><div class="card"><h3>Lokasi &amp; ruang meeting <small>harga per jam</small></h3>`;
-  SE.lokasi.forEach((l,i)=>{h+=`<div class="lokbox"><div class="mb" style="padding:0"><label class="f">Nama lokasi<input data-se="lokasi.${i}.n" value="${esc(l.n)}"${dis}></label><label class="f">Kota<input data-se="lokasi.${i}.kota" value="${esc(l.kota||"")}"${dis}></label><label class="f full">Alamat<input data-se="lokasi.${i}.alamat" value="${esc(l.alamat||"")}"${dis}></label></div>
+  SE.lokasi.forEach((l,i)=>{h+=`<div class="lokbox"><div class="mb" style="padding:0"><label class="f">Nama lokasi<input data-se="lokasi.${i}.n" value="${esc(l.n)}"${dis}></label><label class="f">Kota<input data-se="lokasi.${i}.kota" value="${esc(l.kota||"")}"${dis}></label><label class="f full">Alamat (untuk surat domisili)<textarea data-se="lokasi.${i}.alamat" rows="4"${dis} placeholder="${esc(/aminta/i.test(l.n)?ALAMAT_AMINTA:"Alamat lengkap, satu baris per baris di surat")}">${esc(l.alamat||"")}</textarea></label></div>
     <div class="rgrid"><small class="mu">Ruang</small><small class="mu">Kapasitas</small><small class="mu">Harga / jam (Rp)</small><span></span>
     ${(l.ruang||[]).map((r,j)=>`<input data-se="lokasi.${i}.ruang.${j}.n" value="${esc(r.n)}" aria-label="Nama ruang"${dis}><input type="number" min="0" data-se="lokasi.${i}.ruang.${j}.kap" value="${esc(r.kap||"")}" aria-label="Kapasitas"${dis}><input class="money" inputmode="numeric" data-se="lokasi.${i}.ruang.${j}.harga" value="${esc(mf(r.harga))}" placeholder="belum diisi" aria-label="Harga per jam"${dis}>${ro?"<span></span>":`<button type="button" class="x" data-sedel="lokasi.${i}.ruang.${j}" aria-label="Hapus ruang">×</button>`}`).join("")}</div>
     ${ro?"":`<div class="acts" style="margin-top:4px"><button class="btn sm" type="button" data-seadd="ruang.${i}">+ Ruang</button>${SE.lokasi.length>1?`<button class="btn sm danger" type="button" data-sedel="lokasi.${i}">Hapus lokasi</button>`:""}</div>`}</div>`});
   h+=`${ro?"":`<button class="btn sm" type="button" data-seadd="lokasi">+ Tambah lokasi</button>`}</div>
     <div><div class="card" style="margin-bottom:12px"><h3>Paket &amp; jatah ruang meeting gratis</h3><div class="rgrid" style="grid-template-columns:1.3fr 1fr auto"><small class="mu">Paket</small><small class="mu">Jatah gratis (jam / bulan)</small><span></span>
       ${SE.paket.map((p,i)=>`<input data-se="paket.${i}.n" value="${esc(p.n)}" aria-label="Nama paket"${dis}><input type="number" min="0" step="0.5" data-se="paket.${i}.jam" value="${esc(p.jam)}" aria-label="Jatah jam"${dis}>${ro?"<span></span>":`<button type="button" class="x" data-sedel="paket.${i}" aria-label="Hapus paket">×</button>`}`).join("")}</div>
-      ${ro?"":`<div class="acts"><button class="btn sm" type="button" data-seadd="paket">+ Paket</button></div>`}</div>
+      ${ro?"":`<div class="acts"><button class="btn sm" type="button" data-seadd="paket">+ Paket</button></div>`}
+      ${SE.paket.map((p,i)=>`<label class="f" style="margin-top:10px">Fasilitas paket ${esc(p.n||"")} (untuk kontrak)<textarea data-se="paket.${i}.fas" rows="3"${dis}>${esc(p.fas==null?"- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili":p.fas)}</textarea></label>`).join("")}</div>
     <div class="card" style="margin-bottom:12px"><h3>Jam operasional &amp; pengingat</h3><div class="mb" style="padding:0"><label class="f">Jam buka<input type="time" data-se="jam.buka" value="${esc(SE.jam.buka)}"${dis}></label><label class="f">Jam tutup<input type="time" data-se="jam.tutup" value="${esc(SE.jam.tutup)}"${dis}></label>
       <label class="f full">Tampilkan "mau habis" mulai (hari sebelum habis)<input type="number" min="1" max="120" data-se="ingat" value="${esc(SE.ingat)}"${dis}></label></div></div>
     <div class="card"><h3>Pesan WhatsApp</h3><div class="mb" style="padding:0;grid-template-columns:1fr"><label class="f">Pengingat perpanjangan<textarea data-se="wa.panjang" rows="12"${dis}>${esc(SE.wa.panjang)}</textarea><span class="hint">Kode: {salam} {nama} {perusahaan} {lokasi} {tgl_habis} {sisa} {paket} {jumlah} {ppn} {total}. Baris berisi {ppn} otomatis hilang kalau klien tanpa PPN.</span></label>
       <label class="f">Kabar surat / paket datang<textarea data-se="wa.surat" rows="4"${dis}>${esc(SE.wa.surat)}</textarea><span class="hint">Kode: {nama} {perusahaan} {jenis} {pengirim} {tgl} {lokasi}</span></label></div></div></div></div>
+    <div class="card" style="margin-bottom:12px"><h3>Kontrak &amp; surat keterangan domisili</h3><div class="mb" style="padding:0">
+      <label class="f">Nama perusahaan<input data-se="kop.nama" value="${esc(SE.kop.nama)}"${dis}></label><label class="f">Nama singkat<input data-se="kop.singkat" value="${esc(SE.kop.singkat)}"${dis}></label>
+      <label class="f">Propinsi<input data-se="kop.propinsi" value="${esc(SE.kop.propinsi)}"${dis}></label><label class="f">Kota (tempat TTD)<input data-se="kop.kota" value="${esc(SE.kop.kota)}"${dis}></label>
+      <label class="f">Situs web<input data-se="kop.situs" value="${esc(SE.kop.situs)}"${dis}></label><label class="f">Email<input data-se="kop.email" value="${esc(SE.kop.email)}"${dis}></label>
+      <label class="f">Telp<input data-se="kop.telp" value="${esc(SE.kop.telp)}"${dis}></label><label class="f">Nama rekening<input data-se="kop.bankNama" value="${esc(SE.kop.bankNama)}"${dis}></label>
+      <label class="f full">Alamat kantor<textarea data-se="kop.alamat" rows="3"${dis}>${esc(SE.kop.alamat)}</textarea></label>
+      <label class="f full">Rekening (satu per baris: Bank | Nomor)<textarea data-se="kop.bank" rows="2"${dis}>${esc(SE.kop.bank)}</textarea></label>
+      <label class="f">Penandatangan<input data-se="ttd.nama" value="${esc(SE.ttd.nama)}"${dis}></label><label class="f">Jabatan penandatangan<input data-se="ttd.jabatan" value="${esc(SE.ttd.jabatan)}"${dis}></label>
+      <div class="f full">Gambar tanda tangan + cap (PNG, latar transparan)${SE.ttd.img?`<img src="${SE.ttd.img}" alt="Tanda tangan" style="max-height:90px;max-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;margin:4px 0">`:`<span class="hint">Belum ada. Disimpan di spreadsheet (tidak di GitHub).</span>`}${ro?"":`<span style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" accept="image/png,image/jpeg" data-ttdup>${SE.ttd.img?`<button class="btn sm danger" type="button" data-ttddel>Hapus</button>`:""}</span>`}</div>
+      <label class="f">Nomor surat domisili terakhir<input type="number" min="0" data-se="skd.last" value="${esc(SE.skd.last)}"${dis}><span class="hint">Kontrak berikutnya pakai nomor ini + 1</span></label><label class="f">Format nomor<input data-se="skd.format" value="${esc(SE.skd.format)}"${dis}><span class="hint">{no} {bln} {thn} → 01436/07/BSC/VOI/2025</span></label>
+      <label class="f full">Syarat &amp; ketentuan (kosong = teks bawaan; baris "---" = pindah halaman)<textarea data-se="syarat" rows="6"${dis} placeholder="Memakai teks bawaan Vorent">${esc(SE.syarat||"")}</textarea>${ro?"":`<span><button class="btn sm" type="button" data-sydef>Isi teks bawaan untuk diedit</button></span>`}</label>
+    </div></div>
     ${ro?"":`<div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-sereset>Batalkan perubahan</button><button class="btn primary" type="button" data-sesave>Simpan pengaturan</button></div>`}`;
   $("#v-set").innerHTML=h;
 }
 function sePath(p){const a=p.split(".");let o=SE;for(let i=0;i<a.length-1;i++)o=o[a[i]];return [o,a[a.length-1]]}
+
+/* ---------- kontrak & surat keterangan domisili ---------- */
+const SYARAT_DEF=`Syarat dan Ketentuan Pengguna Kantor Virtual
+
+PT Vorent Office Indonesia dan Klien telah setuju dan sepakat mengenai syarat dan ketentuan dalam perjanjian ini yang meliputi :
+
+1.0 JAM OPERASIONAL
+Jam operasional Vorent Office mulai pukul 09:00 sampai dengan pukul 16:00, hari senin sampai dengan jumat dan mengikuti hari libur Nasional sesuai dengan Hukum Indonesia yang berlaku.
+
+1.1 SEWA ALAMAT KANTOR
+Vorent Office memberikan layanan penyewaan alamat kantor dan fasilitas berupa penerimaan surat/paket/dokumen, dan surat domisili gedung. Penggunaan Alamat kantor ini bersifat sementara dan tidak memberi hak kepada klien untuk menguasai secara eksklusif.
+
+1.2 PENGHENTIAN SEMENTARA ATAU PENGAKHIRAN
+Klien memahami dan menyetujui kebijakan office yang dapat memberhentikan sementara dan/atau mengakhiri perjanjian dengan pemberitahuan tertulis 1 (satu) bulan sebelumnya melalui email klien yang terdaftar apabila terjadi pelanggaran dalam hal pembayaran tagihan atau pelanggaran terhadap perjanjian ini.
+
+Sehubung dengan penghentian sementara/pengakhiran perjanjian ini, klien berkewajiban untuk memberitahukan kepada pihak yang berwenang (Bank, PTSP, Kantor Pajak, dan lainnya) terkait berakhiranya perjanjian ini. Atas pengakhiran tersebut, Vorent Office akan melaporkan pengakhiran perjanjian ini terhadap instansi-instansi terkait. Segala penggunaan alamat kantor virtual setelah penghentian sementara/pengakhiran perjanjian ini dianggap sebagai tindakan pelanggaran yang tercantum didalam perjanjian ini dan klien akan dikenakan biaya tambahan sebagai bentuk kompensasi kepada Vorent Office.
+
+1.3 PEMBATASAN TANGGUNG JAWAB
+Vorent Office tidak bertanggung jawab atas kerugian/kehilangan surat, email, bingkisan dan barang (“paket”) milik Klien yang tidak diambil dalam kurun waktu 14 (empat belas) hari sejak pemberitahuan dilakukan. Vorent Office berhak menolak paket apabila alamat penerima dan pengirim tidak dapat diidentifikasi/tidak terdaftar dalam list Klien, ukuran (maks. 30 cm2) dan berat (maks. 2kg) paket melebihi standar yang telah ditentukan dan jika paket berpotensi menimbulkan ketidaknyamanan. Vorent Office memiliki hak untuk membuka paket milik Klien apapbila dianggap mencurigakan tanpa persetujuan terlebih dahulu dan wajib diberikan kepda klien.
+
+Apabila terdapat permintaan dari Klien kepada Vorent Office untuk melakukan pengiriman paket melalui ekspedisi/pihak ketiga maka segala bentuk resiko, kerusakan dan kehilangan dari pengiriman paket tersebut diluar tanggung jawab Vorent Office.
+Klien dilarang mengalihkan, memindahkan atau menjaminkan segala hak atau kewajiban yang timbul berkaitan ini kepada pihak manapun.
+Vorent Office tidak bertanggung jawab sebagai penjamin baik secara lisan maupun tulisan kepada Klien atau pihak ketiga atas pinjaman uang/kredit yang diajukan/ dimiliki oleh klien. Klien dilarang menggunakan alamat kantor virtual untuk pengajuan pinjaman/kartu kredit/kredit dalam bentuk apapun. Apabila terdapat ancaman dalam bentuk apapun maka Vorent Office akan melaporkan hal ini kepada pihak yang berwajib dan menghentikan layanan yang diberikan oleh Vorent Office secara sepihak apabila telah mengganggu aktivitas operasional Vorent Office.
+
+Vorent Office dapat mengubah ketentuan perjanjian ini sesuai kebijakannya sendiri dengan pemberitahuan melalui saluran komunikasi utama Vorent Office kepada klien. Apabila terdapat keberatan dari klien dalam waktu 120 (seratus dua puluh) jam sejak pemberitahuan, maka perubahan tersebut dianggap telah disetujui oleh klien.
+Vorent Office tidak bertanggung jawab atas hal-hal diluar kekuasaan dan wewenang Vorent Office termasuk perubahan kebijakan pemerintah/instansi terkait serta pelanggaran perdata dan pidana yang dilakukan oleh klien. Vorent Office hanya bertanggung jawab untuk memenuhi kebutuhan klien sebatas yang disediakan sesuai dengan perjanjian ini.
+
+1.4 PENIPUAN PENGGUNAAN LAYANAN
+Klien sepakat untuk tidak akan menggunakan kantor virtual termasuk nama, alamat, fasilitas, dan bangunan Vorent Office untuk tujuan ilegal, penipuan, penggelapan, dan hal-hal yang tidak pantas dilakukan. Vorent Office adalah satu-satunya pihak yang berwenang sebagai penentu yang akan memutuskan mengenai tujuan penggunaan perjanjian ini.
+---
+1.5 JAMINAN PERLINDUNGAN
+Klien menjamin dan sepakat membebaskan Vorent Office atas segala tuntutan/klaim oleh pihak klien maupun pihak ketiga atas kerugian, kehilangan, kerusakan, biaya yang timbul atau perubahan data, keterlambatan pemberitahuan surat/paket (notifikasi surat/paket), kelalaian dalam memberikan layanan karena gangguan atau kerusakan perangkat keras, perangkat lunak, internet pesan suara, dan sistem komunikasi sehubungan dengan penggunaan kantor virtual yang diberikan Vorent Office yang berdampak langsung atau tidak langsung.
+
+1.6 LAIN-LAIN
+Nama perusahaan/individu yang didaftarkan oleh Klien sebagai pihak yang menyewa kantor virtual tidak diperbolehkan untuk diubah/alihkan dengan nama perusahaan/individu lain selama perjanjian ini berjalan kecuali, sesuai dengan syarat dan ketentuan berikut ini :
+a. Perubahan nama individu ke perusahaan dan nama perusahaan ke perusahaan lain akan dikenakan admin fee.
+b. Perubahan nama perusahaan ke perusahaan lain hanya dapat dilakukan selama masa sewa masih berlaku minimal 12 bulan dengan melampirkan bukti akta perubahan nama perusahaan atau akta penutupan perusahaan.
+c. Sehubung dengan perubahan sesuai poin a dan b diatas, Klien bertanggung jawab penuh atas biaya pajak yang ditimbulkan dikemudian hari.
+Dengan menjadi klien Vorent Office maka klien bersedia untuk menerima promosi, penawaran, undangan, edukasi, informasi terkini sehubungan dengan layanan Vorent Office.
+
+1.7 KETENTUAN PEMBAYARAN
+Perpanjangan perjanjian akan diperpanjang secara otomatis kecuali terdapat pemberitahuan pembatalan dari klien, oleh karena itu sistem akan otomatis membuat penagihan pembayaraan baru pada akhir periode tagihan untuk perpanjang perjanjian. Tagihan tersebut akan dianggap diterima dan disetujui apabila tidak ada pemberitahuan lebih lanjut oleh klien dalam waktu 72 (tujuh puluh dua) jam sejak pemberitahuan melalui email dilakukan. Pembayaran tersebut harus segera dilakukan dalam jangka waktu paling lambat 7 (tujuh) hari kerja sejak tagihan baru tersebut disetujui. Perpanjangan perjanjian hanya berlaku secara resmi apabila Vorent Office telah menerima masuknya pembayaran tagihan baru tersebut.
+
+Pembayaran yang telah dibayarkan klien menjadi hak milik Vorent Office dan klien tidak dapat mengajukan permohonan untuk pengembalian pembayaran apabila terdapat pengakhiran secara sukarela, ataupun yang disebabkan hal lainnya.
+
+1.8 PAJAK
+Vorent Office dan klien setuju untuk bertanggung jawab atas pajak-pajak yang timbul sehubungan dengan perjanjian ini dan akan tunduk pada ketentuan perpajakan yang berlaku di Indonesia.
+a. Vorent Office sebagai pemungut PPN mengikuti penerapan perlakuan PPN berdasarkan PMK 131 Tahun 2024.
+b. Klien yang akan melakukan pemotongan PPH, maka vorent office beritahuakan untuk pemotongan PPH berdasarkan paket yang klien pilih, untuk paket (basic) pemotongan dengan PPH 23, dan untuk paket (silver) pemotongan dengan PPH Pasal 4 Ayat 2.
+c. Klien yang melakukan pemotongan PPH maka diharapkan segera mengirimkan bukti potong PPH tersebut sebelum masa
+
+1.9 SALINAN DAN TANDA TANGAN ELEKTRONIK
+Perjanjian dapat dibuat dalam 2 (dua) rangkap asli dan masing-masing berkekuatan hukum tetap.
+
+Tanda tangan perjanjian dapat dilakukan dengan tanda tangan elektronik atau tanda tangan basah. Vorent Office ataupun klien menandatangani perjanjian dengan tanda tangan elektronik, tanda tangan elektronik tersebut dianggap asli, sah dan memliki kekuatan hukum yang sama dengan tanda tangan basah.
+
+Dalam kurun waktu maksimal 30 hari kalender klien belum mengembalikan perjanjian yang sudah ditandatangani, maka perjanjian ini akan otomatis berlaku secara sah dan memiliki kekuatan hukum tanpa perlu adanya tanda tangan para pihak.
+
+1.10 KEADAAN KAHAR
+Vorent Office tidak bertanggung Jawab atas pelanggaran syarat dan ketentuan perjanjian yang disebabkan karena keadaan diluar kekuasaaan kami namun tidak terbatas pada keadaan memaksa, termasuk; keadaan kahar, kebakaran (kecuali dapat dibuktikan sebagai kelalaian Vorent Office), petir, banjir atau cuaca yang sangat buruk, ledakan, perang, kerusuhan, terorisme, dan perselisihan industrial.
+
+1.11 YURIDIKSI
+Setiap permasalahan yang timbul sehubungan dengan perjanjian harus diselesaikan secara negosiasi. Apabila kesepakatan tidak tercapai dalam 60 (enam puluh) hari sejak timbulnya permasalahan, maka Vorent Office dan klien sepakat untuk menyelesaikan permasalahan secara hukum di Pengadilan Negeri Jakarta Selatan.`;
+const ALAMAT_AMINTA="Plaza Aminta Lantai 5/504\nJalan Let. Jen. TB Simatupang Kav.10 RT.06 RW.14\nKel. Pondok Pinang, Kec. Kebayoran Lama\nKota Jakarta Selatan 12310";
+const BLN_X=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const fmtX=d=>d?String(d).slice(8,10)+"-"+BLN_X[+String(d).slice(5,7)-1]+"-"+String(d).slice(2,4):"";   // 03-Jul-25
+const lamaKata=n=>{n=N(n);if(!n)return "";return n%12===0?(n/12)+" Tahun":n+" Bulan"};
+const cekUrl=kode=>(CFG.CEK_URL||location.origin+location.pathname.replace(/[^/]*$/,"")+"cek.html")+"?k="+encodeURIComponent(kode);
+const lokAlamat=L=>(L&&L.alamat)||(L&&/aminta/i.test(L.n)?ALAMAT_AMINTA:"")||S().kop.alamat||"";
+let qrLib=null;
+function loadQR(){if(window.qrcode)return Promise.resolve();if(qrLib)return qrLib;
+  qrLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";s.onload=ok;s.onerror=()=>{qrLib=null;no(new Error("Gagal memuat pembuat QR. Cek internet lalu coba lagi."))};document.head.appendChild(s)});return qrLib}
+function qrSvg(text){const q=window.qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+function kontrakHtml(k,o){
+  const K=S().kop,T=S().ttd||{},L=lokOf(k.lokasi),P=S().paket.find(p=>norm(p.n)===norm(k.paket))||{};
+  const fas=String(P.fas==null?"- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili":P.fas).split("\n").filter(x=>x.trim());
+  const h=N(k.harga),ppn=k.ppn==="tidak"?0:Math.round(h*.11),qr=qrSvg(cekUrl(k.kode)),url=cekUrl(k.kode);
+  const logo=o.logo||new URL("icons/vorent-logo.png",location.href).href;
+  const banks=String(K.bank||"").split("\n").filter(x=>x.trim()).map(x=>x.split("|").map(y=>y.trim()));
+  const row=(a,b)=>`<tr><th>${a}</th><td colspan="2">${b}</td></tr>`;
+  const foot=`<div class="foot"><img src="${esc(logo)}" alt=""><div>${esc(K.singkat||K.nama)} Indonesia, ${esc(K.propinsi||"")}<br>${esc(String(K.alamat||"").split("\n").join(" "))}<br>Telp. ${esc(K.telp||"")} | ${esc(K.email||"")}</div></div>`;
+  const ttdImg=T.img?`<img class="ttdimg" src="${T.img}" alt="">`:`<div class="ttdsp"></div>`;
+  const qrBox=`<div class="qr">${qr}<small>Scan untuk cek keaslian<br>${esc(k.kode)}</small></div>`;
+  const sy=String(S().syarat||SYARAT_DEF).split(/\n-{3,}\n/);
+  const syHtml=t=>t.split(/\n{2,}/).map(p=>{const ls=p.split("\n");return ls.map(l=>/^\d+\.\d+\s+[A-Z]/.test(l.trim())?`<h4>${esc(l.trim())}</h4>`:/^Syarat dan Ketentuan/i.test(l.trim())?`<h3>${esc(l.trim())}</h3>`:`<p>${esc(l)}</p>`).join("")}).join("");
+  const tgl=o.tgl;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kontrak VO - ${esc(kNm(k))}</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#e9ebef;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#111;font-size:9.5pt}
+.bar{position:sticky;top:0;background:#111827;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar span{flex:1}.bar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.page{width:210mm;height:297mm;margin:10px auto;background:#fff;position:relative;padding:12mm 14mm 34mm;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:4mm}.hd b{font-size:11pt}.hd small{display:block;font-weight:700;font-size:8.5pt;max-width:95mm}.hd .pt{font-family:"Courier New",monospace;font-weight:700;font-size:10pt;padding-top:6mm;margin-right:auto;margin-left:6mm}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.sec{background:#1F7F86;color:#fff;font-style:italic;font-weight:700;padding:2px 6px;margin:0 0 1mm;font-size:10pt}
+table.kv{width:100%;border-collapse:collapse;margin-bottom:3mm}.kv th{text-align:left;font-weight:700;width:34mm;padding:2px 4px;border-bottom:1px solid #9aa;vertical-align:top;font-size:8.5pt}.kv td{padding:2px 4px;border-bottom:1px solid #9aa;font-size:8.5pt;vertical-align:top}
+.kv td.n{text-align:right}.kv .rp{width:10mm}.kv a{color:#0645ad}
+.fas{font-size:8.5pt;font-weight:700;line-height:1.7}
+.stmt{font-weight:700;font-size:8.5pt;margin:8mm 0 10mm}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:8mm;font-size:8.5pt}.sign b.t{display:block;margin-bottom:2mm}.sign table{border-collapse:collapse}.sign th{text-align:left;width:25mm;padding:1px 0}.sign td{padding:1px 4px}
+.ttdimg{height:26mm;display:block;margin:-6mm 0 0 10mm}.ttdsp{height:22mm}
+.qr{display:flex;gap:3mm;align-items:center;margin:2mm 0 0 12mm}.qr svg{width:20mm;height:20mm}.qr small{font-size:7pt;color:#444;line-height:1.3}
+.foot{position:absolute;left:14mm;bottom:8mm;display:flex;gap:6mm;align-items:center;font-size:7pt;color:#777;line-height:1.5}.foot img{height:16mm}
+.skd{font-family:"Times New Roman",serif;font-size:11pt;padding-top:18mm}.skd h2{text-align:center;text-decoration:underline;font-family:Calibri,Arial,sans-serif;font-size:14pt;margin:0}.skd .no{text-align:center;font-style:italic;font-family:Calibri,Arial,sans-serif;margin:1mm 0 8mm}
+.skd table td{padding:1px 6px 1px 0}.skd .pt{text-align:center;font-weight:700;font-size:14pt;margin:8mm 0 1mm;text-transform:uppercase}.skd .sub{text-align:center;font-style:italic;font-weight:700}.skd .adr{text-align:center;font-weight:700;font-size:13pt;margin:8mm 0 10mm;line-height:1.35}
+.skd .sg{margin:14mm 0 0 10mm}.skd .sg .ttdimg{margin:2mm 0 0 0}.skd .sg u{display:block}.skd .qr{margin-left:0}
+.sy{font-size:8.6pt;line-height:1.38}.sy h3{font-size:10pt;margin:0 0 3mm}.sy h4{font-size:9pt;margin:3mm 0 1mm}.sy p{margin:0 0 1mm;text-align:justify}
+.paraf{position:absolute;right:14mm;bottom:12mm;font-size:8.5pt;color:#333}.paraf span{display:inline-block;width:30mm;border-bottom:1px solid #333;margin-left:2mm}
+@media print{body{background:#fff}.bar,.noprint{display:none}.page{margin:0;box-shadow:none;page-break-after:always}}
+</style></head><body><div class="bar"><span>Kontrak &amp; surat domisili — ${esc(kNm(k))}</span><button onclick="print()">Cetak / Simpan PDF</button></div>
+<div class="page">
+ <div class="hd"><div><b>Welcome to ${esc(K.singkat||"Vorent Office")}</b><small>Perjanjian Sewa Menyewa Kantor Virtual antara ${esc(K.singkat||"")} dengan Klien dibawah ini</small></div><div class="pt">${esc(String(K.nama||"").toUpperCase())}</div></div>
+ <div class="cols"><div>
+  <div class="sec">1. ${esc(String(K.singkat||"").toUpperCase())}</div><table class="kv">${row("Propinsi",esc(K.propinsi))}${row("Nama Perusahaan",esc(K.nama))}${row("Situs Web",`<a>${esc(K.situs)}</a>`)}${row("Alamat",esc(K.alamat).replace(/\n/g,"<br>"))}${row("Email",`<a>${esc(K.email)}</a>`)}</table>
+  <div class="sec">2. KLIEN</div><table class="kv">${row("Nama Perusahaan",esc(kNm(k)))}${row("Nomor NPWP",esc(k.npwp||""))}${row("Nama Perwakilan",esc(k.nama||""))}${row("Email",`<a>${esc(k.email||"")}</a>`)}${row("Telp / Whatsapp",esc(k.wa||""))}</table>
+  <div class="sec">3. BANK</div><table class="kv">${row("Bank Account",esc(K.bankNama||K.nama))}${banks.map(b=>row(esc(b[0]),esc(b[1]||""))).join("")}</table>
+ </div><div>
+  <div class="sec">4. RINCIAN PAKET</div><table class="kv">${row("Paket Kantor Virtual",esc(k.paket||""))}
+   <tr><th>Harga Sewa</th><td class="rp">Rp.</td><td class="n">${fN(h)}</td></tr><tr><th>PPN</th><td class="rp">Rp.</td><td class="n">${fN(ppn)}</td></tr><tr><th>Total</th><td class="rp">Rp.</td><td class="n">${fN(h+ppn)}</td></tr>
+   <tr><th>Tanggal Mulai</th><td colspan="2">${fmtD(o.mulai)}</td></tr><tr><th>Tanggal Berakhir</th><td colspan="2">${fmtD(o.habis)}</td></tr>
+   <tr><th>Jangka Waktu</th><td colspan="2">${esc(o.jangka)}</td></tr><tr><th>Sistem Tagihan</th><td colspan="2">${esc(o.sistem)}</td></tr>
+   <tr><th colspan="3">Rincian fasilitas yang didapatkan :</th></tr></table><div class="fas">${fas.map(esc).join("<br>")}</div>
+ </div></div>
+ <div class="stmt">Dengan telah menandatangani Perjanjian Sewa Kantor Virtual ini, Klien telah membaca, memahami dan menyetujui syarat dan ketentuan yang dilampirkan pada perjanjian ini.</div>
+ <div class="sign"><div><b class="t">Ditandatangani untuk dan atas nama klien</b><table><tr><th>Nama</th><td>: ${esc(k.nama||"")}</td></tr><tr><th>Jabatan</th><td>: ${esc(k.jabatan||"")}</td></tr><tr><th>Tanggal</th><td>: ${fmtX(tgl)}</td></tr><tr><th>Tanda Tangan</th><td>:</td></tr></table></div>
+  <div><b class="t">Ditandatangani untuk dan atas ${esc(K.singkat||"")}</b><table><tr><th>Nama</th><td>: ${esc(T.nama||"")}</td></tr><tr><th>Jabatan</th><td>: ${esc(T.jabatan||"")}</td></tr><tr><th>Tanggal</th><td>: ${fmtX(tgl)}</td></tr><tr><th>Tanda Tangan</th><td>:</td></tr></table>${ttdImg}${qrBox}</div></div>
+ ${foot}
+</div>
+<div class="page skd"><h2>SURAT KETERANGAN DOMISILI</h2><div class="no">No:${esc(k.skd||"")}</div>
+ <p>Saya yang bertanda tangan dibawah ini bertindak atas nama ${esc(K.nama)} :</p>
+ <table><tr><td style="width:28mm">Nama</td><td>: ${esc(T.nama||"")}</td></tr><tr><td>Jabatan</td><td>: ${esc(T.jabatan||"")}</td></tr></table>
+ <p style="margin-top:6mm">Dengan ini menerangkan bahwa :</p>
+ <div class="pt">${esc(kNm(k))}</div><div class="sub">Adalah benar berdomisili di tempat kami dengan alamat</div>
+ <div class="adr">${esc(lokAlamat(L)).replace(/\n/g,"<br>")}</div>
+ <p>Masa berlaku surat ini ${esc(o.jangka.toLowerCase())} terhitung dari :</p>
+ <table><tr><td style="width:34mm">Tanggal Mulai</td><td>:&nbsp;&nbsp; ${fmtX(o.mulai)}</td></tr><tr><td>Tanggal Berakhir</td><td>:&nbsp;&nbsp; ${fmtX(o.habis)}</td></tr></table>
+ <p>Demikian surat keterangan ini dibuat untuk dapat dipergunakan sebagaimana mestinya.</p>
+ <div class="sg">${esc(K.kota||"Jakarta")}, ${fmtX(tgl)}${ttdImg}<u>${esc(T.nama||"")}</u>${esc(T.jabatan||"")}${qrBox}</div>
+ ${foot}
+</div>
+${sy.map(t=>`<div class="page sy">${syHtml(t)}<div class="paraf">${esc(K.nama)} | Paraf<span></span></div></div>`).join("")}
+<p style="text-align:center;font-size:11px;color:#666" class="noprint">Link cek keaslian: ${esc(url)}</p>
+</body></html>`;
+}
+async function cetakKontrak(k,o){
+  const w=window.open("","_blank");if(!w){toast("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");return}
+  w.document.write("<p style='font-family:sans-serif;padding:20px'>Menyiapkan kontrak…</p>");
+  try{await loadQR();try{const b=await (await fetch("icons/vorent-logo.png")).blob();o.logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}catch(_){}
+    w.document.open();w.document.write(kontrakHtml(k,o));w.document.close()}catch(e){w.close();toast(e.message)}
+}
 
 /* ---------- form tambah / ubah ---------- */
 let ED=null; // {kind, rec}
@@ -553,8 +717,8 @@ function lamaSel(name,v){const has=LAMA.some(x=>x[0]===N(v));return `<select nam
 function openEd(kind,rec){
   if(!canW()&&!rec)return;
   ED={kind,rec:rec||null};const r=rec||{},ro=!canW(),f=$("#edBody");
-  const T={klien:r.id?(r.status==="baru"||!r.habis?"Lengkapi data sewa":"Ubah klien VO"):"Klien VO baru",surat:r.id?"Surat / paket":"Catat surat / paket datang",booking:r.id?"Booking ruang meeting":"Booking ruang meeting",tagihan:r.id?"Tagihan sewa":"Tagihan sewa baru",pj:"Perpanjang sewa"};
-  $("#edTtl").textContent=T[kind];$("#edDel").hidden=ro||!r.id||kind==="pj"||(kind==="klien"&&!!r.proId);$("#edSave").hidden=ro;
+  const T={klien:r.id?(r.status==="baru"||!r.habis?"Lengkapi data sewa":"Ubah klien VO"):"Klien VO baru",surat:r.id?"Surat / paket":"Catat surat / paket datang",booking:r.id?"Booking ruang meeting":"Booking ruang meeting",tagihan:r.id?"Tagihan sewa":"Tagihan sewa baru",pj:"Perpanjang sewa",kontrak:"Kontrak & surat keterangan domisili"};
+  $("#edTtl").textContent=T[kind];$("#edDel").hidden=ro||!r.id||kind==="pj"||(kind==="klien"&&!!r.proId);$("#edSave").hidden=ro&&kind!=="kontrak";$("#edSave").textContent=kind==="kontrak"?(ro?"Cetak":"Buat & cetak"):"Simpan";
   let h="";
   if(kind==="klien"){
     const lok=r.lokasi||curLok();
@@ -570,6 +734,20 @@ function openEd(kind,rec){
       <label class="ck" style="align-self:center"><input type="checkbox" name="ppn"${r.ppn==="tidak"?"":" checked"}> Kena PPN 11%</label>
       <label class="f full">Catatan<textarea name="catatan" maxlength="1000">${esc(r.catatan||"")}</textarea></label>
       ${r.proInfo?`<p class="hint full">Dari Prospek: ${esc(r.proInfo)}</p>`:""}`;
+  }
+  if(kind==="kontrak"){
+    const tgl=r.skdTgl||r.mulai||TODAY,P=S().paket.find(p=>norm(p.n)===norm(r.paket));
+    h=`<p class="full hint" style="margin:0">Data diambil dari klien ini. Lengkapi yang kosong — tersimpan otomatis ke data klien.</p>
+      <label class="f">Nama perwakilan<input name="nama" value="${esc(r.nama||"")}" maxlength="80"></label><label class="f">Jabatan<input name="jabatan" value="${esc(r.jabatan||"Direktur")}" maxlength="80"></label>
+      <label class="f">Nomor NPWP<input name="npwp" value="${esc(r.npwp||"")}" maxlength="40"></label><label class="f">Telp / WhatsApp<input name="wa" value="${esc(r.wa||"")}" maxlength="30"></label>
+      <label class="f full">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label>
+      <label class="f">Tanggal mulai<input type="date" name="kMulai" value="${esc(r.mulai||"")}"></label><label class="f">Tanggal berakhir<input type="date" name="kHabis" value="${esc(r.habis||"")}"></label>
+      <label class="f">Jangka waktu<input name="jangka" value="${esc(lamaKata(r.lama)||"1 Tahun")}" maxlength="40"></label><label class="f">Sistem tagihan<input name="sistem" value="${esc(lamaKata(r.lama)||"1 Tahun")}" maxlength="40"></label>
+      <label class="f">Tanggal tanda tangan<input type="date" name="tgl" value="${esc(tgl)}"></label>
+      <div class="f">Paket &amp; harga<b style="font-weight:650;color:var(--ink)">${esc(r.paket||"–")} · ${N(r.harga)?rp(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))+(r.ppn==="tidak"?"":" (incl. PPN)"):"harga belum diisi"}</b></div>
+      ${r.skd?`<p class="full" style="margin:0">No. surat domisili: <b>${esc(r.skd)}</b></p><label class="ck full"><input type="checkbox" name="skdBaru"> Buat nomor surat domisili baru (mis. untuk perpanjangan)</label>`:`<p class="full hint" style="margin:0">Nomor surat domisili dibuat otomatis (lanjutan dari nomor terakhir di Pengaturan).</p>`}
+      ${!N(r.harga)?`<div class="full banner w" style="margin:0">Harga perpanjangan klien ini belum diisi, jadi harga di kontrak Rp 0. Isi dulu lewat tombol Ubah.</div>`:""}
+      ${!(S().ttd||{}).img?`<div class="full banner w" style="margin:0">Gambar tanda tangan belum diupload di Pengaturan → Kontrak.</div>`:""}`;
   }
   if(kind==="pj"){
     const dari=addD(r.habis,1);
@@ -608,7 +786,7 @@ function openEd(kind,rec){
       <label class="f">Nominal (Rp)<input class="money" inputmode="numeric" name="nominal" value="${esc(mf(r.nominal))}"></label><label class="f">Tanggal lunas<input type="date" name="lunas" value="${esc(r.lunas||"")}"><span class="hint">Kosongkan kalau belum dibayar</span></label>`;
   }
   f.innerHTML=h+`<div class="err full" id="edErr" role="alert"></div>`;
-  if(ro)f.querySelectorAll("input,select,textarea").forEach(x=>x.disabled=true);
+  if(ro)f.querySelectorAll("input:not([name=kMulai]):not([name=kHabis]):not([name=jangka]):not([name=sistem]):not([name=tgl]),select,textarea").forEach(x=>x.disabled=true);
   edSync();const d=$("#edDlg");if(!d.open)d.showModal();
 }
 const fv=n=>{const e=$("#edFrm").elements[n];return e?(e.type==="checkbox"?e.checked:e.value.trim()):undefined};
@@ -646,9 +824,18 @@ async function shrink(file){ // perkecil foto supaya upload cepat
   return {mime:"image/jpeg",data:c.toDataURL("image/jpeg",.82).split(",")[1]};
 }
 async function edSubmit(e){
-  e.preventDefault();if(!ED||!canW())return;const k=ED.kind,r=ED.rec||{},err=$("#edErr");err.textContent="";
+  e.preventDefault();if(!ED||(!canW()&&ED.kind!=="kontrak"))return;const k=ED.kind,r=ED.rec||{},err=$("#edErr");err.textContent="";
   const btn=$("#edSave");btn.disabled=true;
   try{
+    if(k==="kontrak"){
+      const o={mulai:fv("kMulai"),habis:fv("kHabis"),jangka:fv("jangka")||"1 Tahun",sistem:fv("sistem")||fv("jangka")||"1 Tahun",tgl:fv("tgl")||TODAY};
+      if(!o.mulai||!o.habis)throw new Error("Isi tanggal mulai & berakhir");
+      let kk=r;
+      if(canW()){const res=await call("kontrak",{id:r.id,rec:{nama:fv("nama"),jabatan:fv("jabatan"),npwp:fv("npwp"),wa:fv("wa"),email:fv("email"),tgl:o.tgl,skdBaru:!!fv("skdBaru")}});
+        const i=D.klien.findIndex(x=>x.id===r.id);D.klien[i]=res.rec;kk=res.rec;S().skd.last=res.skdLast;D.ver=res.ver;sSet(D)}
+      if(!kk.kode)throw new Error("Kontrak klien ini belum pernah dibuat");
+      $("#edDlg").close();await cetakKontrak(kk,o);render();if($("#detDlg").open)openKlien(r.id);return;
+    }
     if(k==="pj"){
       const n=lamaVal();if(n<1||n>60)throw new Error("Lama perpanjangan 1–60 bulan");
       const res=await call("perpanjang",{id:r.id,bulan:n,nominal:mv(fv("nominal")),jt:fv("jt")});
@@ -722,6 +909,9 @@ document.addEventListener("click",e=>{
   const tl=t.closest("[data-tlunas]");if(tl){quick("tagihan",tl.dataset.tlunas,{lunas:TODAY},"Ditandai lunas");return}
   const ke=t.closest("[data-kedit]");if(ke){openEd("klien",kById(ke.dataset.kedit));return}
   const kp=t.closest("[data-kpj]");if(kp){openEd("pj",kById(kp.dataset.kpj));return}
+  const kk=t.closest("[data-kkon]");if(kk){openEd("kontrak",kById(kk.dataset.kkon));return}
+  if(t.closest("[data-ttddel]")){SE.ttd.img="";rSet();return}
+  if(t.closest("[data-sydef]")){SE.syarat=SYARAT_DEF;rSet();return}
   const bk=t.closest("[data-b]");if(bk&&!bk.classList.contains("bdg")){const b=D.booking.find(x=>x.id===bk.dataset.b);if(b){openEd("booking",b)}return}
   const slot=t.closest("[data-slot]");if(slot&&canW()){const [d,m]=slot.dataset.slot.split("|");openEd("booking",null);const F=$("#edFrm").elements;F.tgl.value=d;F.mulai.value=m;F.selesai.value=hm(Math.min(mins(m)+60,mins(S().jam.tutup||"18:00")));F.lokasi.value=curLok();edSync("lokasi");if(calRoom)F.ruang.value=calRoom;edSync();return}
   const k=t.closest("[data-k]");if(k){openKlien(k.dataset.k);return}
@@ -742,6 +932,10 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.matches("[data-ttdup]")&&t.files[0]){const f=t.files[0];(async()=>{try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Gambar tidak bisa dibaca"));i.src=URL.createObjectURL(f)});
+    let w=Math.min(520,img.width),url="";for(let n=0;n<6;n++){const c=document.createElement("canvas");c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext("2d").drawImage(img,0,0,c.width,c.height);url=c.toDataURL("image/png");if(url.length<=44000)break;w=Math.round(w*.8)}
+    if(url.length>44000)throw new Error("Gambar terlalu besar, coba yang lebih kecil");SE.ttd.img=url;rSet();toast("Tanda tangan siap — klik Simpan pengaturan")}catch(x){toast(x.message)}})();return}
   if(t.matches("[data-lok]")){LOK=t.value;ls.set("vo_lok",LOK);$$("[data-lok]").forEach(s=>s.value=LOK);render();return}
   if(t.closest("#edFrm"))edSync(t.name);
 });

@@ -16,6 +16,7 @@ const F = {
   klien: [['id', 'ID'], ['perusahaan', 'Perusahaan'], ['nama', 'Nama Kontak'], ['wa', 'WhatsApp'], ['email', 'Email'],
     ['lokasi', 'Lokasi'], ['paket', 'Paket'], ['mulai', 'Mulai Sewa'], ['lama', 'Lama (bulan)'], ['habis', 'Habis Sewa'],
     ['status', 'Status'], ['harga', 'Harga Perpanjangan'], ['ppn', 'PPN 11%'], ['catatan', 'Catatan'], ['sumber', 'Sumber'], ['proId', 'ID Prospek'], ['proInfo', 'Info Prospek'],
+    ['npwp', 'NPWP'], ['jabatan', 'Jabatan Perwakilan'], ['skd', 'No. Surat Domisili'], ['skdTgl', 'Tanggal Kontrak'], ['kode', 'Kode Cek Keaslian'],
     ['dibuat', 'Dibuat'], ['diubah', 'Diubah'], ['oleh', 'Oleh']],
   surat: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal Datang'], ['jenis', 'Jenis'], ['dari', 'Pengirim'], ['ket', 'Keterangan'],
     ['penting', 'Penting'], ['foto', 'Foto'], ['status', 'Status'], ['selesai', 'Tanggal Selesai'], ['cara', 'Diambil / Diteruskan'],
@@ -27,19 +28,27 @@ const F = {
     ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh']]
 };
 const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1 };
-const TXT = { mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
+const TXT = { npwp: 1, skd: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
 const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
 const WA_PANJANG = 'Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office';
 const WA_SURAT = 'Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏';
+const FAS_DEF = '- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili';
 const DEF_SET = {
   lokasi: [{ id: 'L1', n: 'Plaza Aminta', kota: 'Jakarta Selatan', alamat: '', aktif: true,
     ruang: [{ id: 'R1', n: 'Kecil', kap: 4, harga: 0 }, { id: 'R2', n: 'Sedang', kap: 6, harga: 0 }, { id: 'R3', n: 'Besar', kap: 8, harga: 0 }] }],
-  paket: [{ n: 'Basic', jam: 0 }, { n: 'Silver', jam: 6 }],
+  paket: [{ n: 'Basic', jam: 0, fas: FAS_DEF }, { n: 'Silver', jam: 6, fas: FAS_DEF + '\n- Ruang meeting 6 jam / bulan' }],
   jam: { buka: '08:00', tutup: '18:00' },
   ingat: 30,
-  wa: { panjang: WA_PANJANG, surat: WA_SURAT }
+  wa: { panjang: WA_PANJANG, surat: WA_SURAT },
+  kop: { nama: 'PT. Vorent Office Indonesia', singkat: 'Vorent Office', propinsi: 'Jakarta Selatan', situs: 'www.vorentoffice.co.id',
+    alamat: 'Plaza Aminta Lantai 5/504\nJl TB Simatupang Kav.10 - Pondok Pinang\nKebayoran Lama - Jakarta Selatan 12310',
+    email: 'vorentoffice@gmail.com', telp: '021-7511922', kota: 'Jakarta',
+    bank: 'BCA | 217-047-1469\nMandiri | 101-00-1185282-7', bankNama: 'PT Vorent Office Indonesia' },
+  ttd: { nama: 'Heru Prabowo', jabatan: 'Direktur Utama', img: '' },
+  skd: { last: 0, format: '{no}/{bln}/BSC/VOI/{thn}' },
+  syarat: ''
 };
 
 function doGet() { return ContentService.createTextOutput('Virtual Office API aktif'); }
@@ -65,6 +74,8 @@ function route_(q) {
     case 'perpanjang': return perpanjang(q.token, q.id, q.bulan, q.nominal, q.jt, q.ket);
     case 'saveSettings': return saveSettings(q.token, q.settings);
     case 'upload': return upload(q.token, q.name, q.mime, q.data);
+    case 'kontrak': return kontrak(q.token, q.id, q.rec || {});
+    case 'cek': return cek(q.k);
   }
   throw new Error('UNKNOWN');
 }
@@ -319,6 +330,7 @@ function save(token, kind, rec) {
     if (kind === 'klien') {
       if (!cur) { o.sumber = 'manual'; o.dibuat = now_(); o.proId = ''; o.proInfo = ''; }
       else { delete o.proId; delete o.proInfo; delete o.sumber; delete o.dibuat; }
+      o.kode = cur ? cur.kode : ''; o.skd = cur ? cur.skd : ''; o.skdTgl = cur ? cur.skdTgl : '';
       const mulai = o.mulai !== undefined ? o.mulai : (cur && cur.mulai), lama = o.lama !== undefined ? o.lama : (cur && cur.lama);
       // habis sewa ikut hitungan mulai + lama, kecuali diisi manual (rec.habisManual)
       if (rec.habisManual && isD_(rec.habis)) o.habis = rec.habis;
@@ -392,16 +404,62 @@ function saveSettings(token, s) {
       id: String(r.id || ('R' + Date.now().toString(36) + i + j)), n: String(r.n).trim().slice(0, 60), kap: Math.max(0, Math.round(Number(r.kap) || 0)), harga: Math.max(0, Math.round(Number(r.harga) || 0)) }))
   }));
   if (!o.lokasi.length) throw new Error('Minimal 1 lokasi');
-  o.paket = (Array.isArray(s.paket) ? s.paket : cur.paket).filter(p => p && String(p.n || '').trim()).map(p => ({ n: String(p.n).trim().slice(0, 40), jam: Math.max(0, Number(p.jam) || 0) }));
+  o.paket = (Array.isArray(s.paket) ? s.paket : cur.paket).filter(p => p && String(p.n || '').trim()).map(p => ({ n: String(p.n).trim().slice(0, 40), jam: Math.max(0, Number(p.jam) || 0), fas: String(p.fas == null ? FAS_DEF : p.fas).slice(0, 1000) }));
   if (!o.paket.length) throw new Error('Minimal 1 paket');
   const j = s.jam || cur.jam;
   o.jam = { buka: isT_(j.buka) ? j.buka : '08:00', tutup: isT_(j.tutup) ? j.tutup : '18:00' };
   o.ingat = Math.min(120, Math.max(1, Math.round(Number(s.ingat) || cur.ingat || 30)));
   const w = s.wa || cur.wa;
   o.wa = { panjang: String(w.panjang || WA_PANJANG).slice(0, 1500), surat: String(w.surat || WA_SURAT).slice(0, 1500) };
+  const kp = Object.assign({}, cur.kop, s.kop || {});
+  o.kop = {}; Object.keys(DEF_SET.kop).forEach(k => { o.kop[k] = String(kp[k] == null ? '' : kp[k]).slice(0, 500); });
+  const t = Object.assign({}, cur.ttd, s.ttd || {});
+  const img = String(t.img || '');
+  if (img && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(img)) throw new Error('Gambar tanda tangan tidak valid');
+  if (img.length > 45000) throw new Error('Gambar tanda tangan terlalu besar');
+  o.ttd = { nama: String(t.nama || '').slice(0, 80), jabatan: String(t.jabatan || '').slice(0, 80), img: img };
+  const sk = Object.assign({}, cur.skd, s.skd || {});
+  o.skd = { last: Math.max(0, Math.round(Number(sk.last) || 0)), format: String(sk.format || DEF_SET.skd.format).slice(0, 80) };
+  o.syarat = String(s.syarat == null ? cur.syarat : s.syarat).slice(0, 45000);
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try { writeSet_(ss_().getSheetByName(SH.set), o); bump_(); } finally { lock.releaseLock(); }
   return { settings: readSet_(), ver: ver_() };
+}
+
+// siapkan kontrak: kode cek keaslian (untuk QR) & nomor surat keterangan domisili
+function kontrak(token, id, r) {
+  const u = who_(token); writer_(u);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const k = read_('klien').find(x => x.id === id);
+    if (!k) throw new Error('Klien tidak ditemukan');
+    const set = readSet_(), o = { diubah: now_(), oleh: u.name };
+    ['npwp', 'jabatan', 'nama', 'email', 'wa'].forEach(f => { if (r[f] !== undefined) o[f] = String(r[f] || '').trim().slice(0, 200); });
+    const tgl = isD_(r.tgl) ? r.tgl : (k.mulai || today_());
+    o.skdTgl = tgl;
+    if (!k.kode) o.kode = Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+    if (!k.skd || r.skdBaru) {
+      const no = (Number(set.skd.last) || 0) + 1;
+      o.skd = String(set.skd.format || DEF_SET.skd.format).replace('{no}', ('0000' + no).slice(-5)).replace('{bln}', tgl.slice(5, 7)).replace('{thn}', tgl.slice(0, 4));
+      set.skd.last = no;
+      writeSet_(ss_().getSheetByName(SH.set), set);
+    }
+    write_('klien', o, k._row);
+    bump_();
+    const out = read_('klien').find(x => x.id === id); delete out._row;
+    return { rec: out, skdLast: set.skd.last, ver: ver_() };
+  } finally { lock.releaseLock(); }
+}
+
+// halaman cek keaslian (QR di kontrak) — tanpa login, hanya data ringkas
+function cek(kode) {
+  const c = String(kode || '').trim().toUpperCase();
+  if (!/^[0-9A-F]{12}$/.test(c)) return { ok: false };
+  const k = read_('klien').find(x => String(x.kode).toUpperCase() === c);
+  if (!k) return { ok: false };
+  const set = readSet_(), L = (set.lokasi || []).find(l => l.id === k.lokasi) || {};
+  const t = today_(), st = k.status === 'berhenti' ? 'berhenti' : (k.habis && k.habis < t ? 'berakhir' : 'aktif');
+  return { ok: true, perusahaan: k.perusahaan || k.nama, lokasi: L.n || '', alamat: L.alamat || '', paket: k.paket, mulai: k.mulai, habis: k.habis, skd: k.skd, status: st, penerbit: set.kop.nama, cek: t };
 }
 
 function upload(token, name, mime, data) {
