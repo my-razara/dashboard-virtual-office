@@ -1,0 +1,424 @@
+/**
+ * Virtual Office — backend Google Apps Script
+ * Pasang di spreadsheet KHUSUS Virtual Office (bukan spreadsheet Prospek / Finance).
+ * Login memakai akun aplikasi Prospek: token dicek ke server Prospek (voWho).
+ * Klien VO baru diambil otomatis dari Prospek (layanan Sewa Virtual Office / paket yang termasuk VO, sudah bayar DP/lunas).
+ *
+ * Deploy: Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
+ * Update berikutnya: Deploy → Manage deployments → Edit → Version: New version (URL tetap).
+ */
+
+// URL Web App aplikasi Prospek (yang berakhiran /exec) — untuk cek login & mengambil klien VO
+const PROSPEK_API = 'https://script.google.com/macros/s/AKfycby80Xr7c6ia8q3aZcwWaJ0k2AmQ91hZjnDsQb4ICSZGAe3qvMR8HwylyE8oC1xnFInlfQ/exec';
+
+const SH = { klien: 'Klien', surat: 'Surat', booking: 'Booking', tagihan: 'Tagihan', set: 'Pengaturan' };
+const F = {
+  klien: [['id', 'ID'], ['perusahaan', 'Perusahaan'], ['nama', 'Nama Kontak'], ['wa', 'WhatsApp'], ['email', 'Email'],
+    ['lokasi', 'Lokasi'], ['paket', 'Paket'], ['mulai', 'Mulai Sewa'], ['lama', 'Lama (bulan)'], ['habis', 'Habis Sewa'],
+    ['status', 'Status'], ['catatan', 'Catatan'], ['sumber', 'Sumber'], ['proId', 'ID Prospek'], ['proInfo', 'Info Prospek'],
+    ['dibuat', 'Dibuat'], ['diubah', 'Diubah'], ['oleh', 'Oleh']],
+  surat: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal Datang'], ['jenis', 'Jenis'], ['dari', 'Pengirim'], ['ket', 'Keterangan'],
+    ['penting', 'Penting'], ['foto', 'Foto'], ['status', 'Status'], ['selesai', 'Tanggal Selesai'], ['cara', 'Diambil / Diteruskan'],
+    ['wa', 'WA Terkirim'], ['oleh', 'Dicatat Oleh']],
+  booking: [['id', 'ID'], ['lokasi', 'Lokasi'], ['ruang', 'Ruang'], ['tgl', 'Tanggal'], ['mulai', 'Jam Mulai'], ['selesai', 'Jam Selesai'],
+    ['klien', 'ID Klien'], ['tamu', 'Nama Tamu'], ['waTamu', 'WA Tamu'], ['orang', 'Jumlah Orang'], ['jamGratis', 'Jam Gratis'],
+    ['biaya', 'Biaya'], ['bayar', 'Pembayaran'], ['ket', 'Keterangan'], ['oleh', 'Dicatat Oleh']],
+  tagihan: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal'], ['jt', 'Jatuh Tempo'], ['ket', 'Keterangan'], ['bulan', 'Perpanjangan (bulan)'],
+    ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh']]
+};
+const NUM = { lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1 };
+const TXT = { mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
+const KIND = ['klien', 'surat', 'booking', 'tagihan'];
+
+const WA_PANJANG = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
+const WA_SURAT = 'Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏';
+const DEF_SET = {
+  lokasi: [{ id: 'L1', n: 'Plaza Aminta', kota: 'Jakarta Selatan', alamat: '', aktif: true,
+    ruang: [{ id: 'R1', n: 'Kecil', kap: 4, harga: 0 }, { id: 'R2', n: 'Sedang', kap: 6, harga: 0 }, { id: 'R3', n: 'Besar', kap: 8, harga: 0 }] }],
+  paket: [{ n: 'Basic', jam: 0 }, { n: 'Silver', jam: 6 }],
+  jam: { buka: '08:00', tutup: '18:00' },
+  ingat: 30,
+  wa: { panjang: WA_PANJANG, surat: WA_SURAT }
+};
+
+function doGet() { return ContentService.createTextOutput('Virtual Office API aktif'); }
+
+function doPost(e) {
+  let out;
+  try {
+    const q = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    out = { ok: true, data: route_(q) };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function route_(q) {
+  if (q.action === 'version') return ver_();
+  ensure_();
+  switch (q.action) {
+    case 'getAll': return getAll(q.token, q.sync);
+    case 'save': return save(q.token, q.kind, q.rec);
+    case 'del': return del(q.token, q.kind, q.id);
+    case 'perpanjang': return perpanjang(q.token, q.id, q.bulan, q.nominal, q.jt, q.ket);
+    case 'saveSettings': return saveSettings(q.token, q.settings);
+    case 'upload': return upload(q.token, q.name, q.mime, q.data);
+  }
+  throw new Error('UNKNOWN');
+}
+
+/* ---------------- dasar ---------------- */
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function norm_(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+function ver_() { return PropertiesService.getScriptProperties().getProperty('VER') || '0'; }
+function bump_() { const v = String(Date.now()); PropertiesService.getScriptProperties().setProperty('VER', v); return v; }
+function uid_() { return Utilities.getUuid().slice(0, 8) + Date.now().toString(36); }
+function tz_() { return ss_().getSpreadsheetTimeZone() || 'Asia/Jakarta'; }
+function today_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'); }
+function now_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd HH:mm'); }
+const isD_ = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+const isT_ = s => /^\d{2}:\d{2}$/.test(String(s || ''));
+const mins_ = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+function addMonths_(d, n) {   // tanggal + n bulan (tgl 31 → akhir bulan)
+  const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)) - 1 + Number(n), dd = Number(d.slice(8, 10));
+  const Y = y + Math.floor(m / 12), M = ((m % 12) + 12) % 12, last = new Date(Date.UTC(Y, M + 1, 0)).getUTCDate();
+  return Y + '-' + ('0' + (M + 1)).slice(-2) + '-' + ('0' + Math.min(dd, last)).slice(-2);
+}
+function addDays_(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+// masa sewa: mulai 1 Jan, 12 bulan → habis 31 Des
+const habisOf_ = (mulai, lama) => isD_(mulai) && Number(lama) > 0 ? addDays_(addMonths_(mulai, lama), -1) : '';
+
+function ensure_() {
+  const props = PropertiesService.getScriptProperties();
+  const sig = 'v1|' + Object.keys(F).map(k => F[k].map(f => f[0]).join(',')).join('|');
+  if (props.getProperty('SIG') === sig) return;
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const ss = ss_();
+    Object.keys(F).forEach(k => {
+      let sh = ss.getSheetByName(SH[k]);
+      if (!sh) sh = ss.insertSheet(SH[k]);
+      const head = F[k].map(f => f[1]);
+      const nc = sh.getLastColumn();
+      const cur = nc ? sh.getRange(1, 1, 1, nc).getValues()[0].map(String) : [];
+      // tambah kolom yang belum ada (kolom lama & urutan dibiarkan)
+      const miss = head.filter(h => cur.indexOf(h) < 0);
+      if (miss.length) {
+        const start = cur.filter(String).length ? cur.length + 1 : 1;
+        const list = start === 1 ? head : miss;
+        if (sh.getMaxColumns() < start - 1 + list.length) sh.insertColumnsAfter(sh.getMaxColumns(), start - 1 + list.length - sh.getMaxColumns());
+        sh.getRange(1, start, 1, list.length).setValues([list]).setFontWeight('bold');
+      }
+      sh.setFrozenRows(1);
+    });
+    let s = ss.getSheetByName(SH.set);
+    if (!s) { s = ss.insertSheet(SH.set); writeSet_(s, DEF_SET); }
+    const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
+    if (def && ss.getSheets().length > 1 && def.getLastRow() === 0) ss.deleteSheet(def);
+    props.setProperty('SIG', sig);
+  } finally { lock.releaseLock(); }
+}
+
+// baca sheet → array objek, kolom dicari dari judul (aman kalau urutan kolom diubah)
+function read_(k) {
+  const sh = ss_().getSheetByName(SH[k]);
+  if (!sh) return [];
+  const last = sh.getLastRow(), nc = sh.getLastColumn();
+  if (last < 2) return [];
+  const tz = tz_();
+  const head = sh.getRange(1, 1, 1, nc).getValues()[0].map(String);
+  const idx = F[k].map(f => head.indexOf(f[1]));
+  return sh.getRange(2, 1, last - 1, nc).getValues().map((r, i) => {
+    const o = { _row: i + 2 };
+    F[k].forEach((f, j) => {
+      let v = idx[j] >= 0 ? r[idx[j]] : '';
+      if (v instanceof Date) v = Utilities.formatDate(v, tz, ['mulai', 'selesai'].indexOf(f[0]) >= 0 && k === 'booking' ? 'HH:mm' : (['dibuat', 'diubah'].indexOf(f[0]) >= 0 ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd'));
+      if (NUM[f[0]]) v = Number(v) || 0; else v = v == null ? '' : String(v);
+      o[f[0]] = v;
+    });
+    return o;
+  }).filter(o => o.id);
+}
+
+function write_(k, o, row) {
+  const sh = ss_().getSheetByName(SH[k]), nc = sh.getLastColumn();
+  const head = sh.getRange(1, 1, 1, nc).getValues()[0].map(String);
+  const r = row || sh.getLastRow() + 1;
+  const cur = row ? sh.getRange(r, 1, 1, nc).getValues()[0] : new Array(nc).fill('');
+  F[k].forEach(f => { const i = head.indexOf(f[1]); if (i >= 0 && o[f[0]] !== undefined) cur[i] = o[f[0]]; });
+  // kolom tanggal/jam/nomor disimpan sebagai teks agar tidak diubah format oleh Sheets
+  F[k].forEach(f => { if (TXT[f[0]] || (k === 'booking' && (f[0] === 'mulai' || f[0] === 'selesai'))) { const i = head.indexOf(f[1]); if (i >= 0) sh.getRange(r, i + 1).setNumberFormat('@'); } });
+  sh.getRange(r, 1, 1, nc).setValues([cur]);
+  return r;
+}
+
+function readSet_() {
+  const sh = ss_().getSheetByName(SH.set), o = JSON.parse(JSON.stringify(DEF_SET));
+  if (!sh || sh.getLastRow() < 2) return o;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(r => {
+    const k = String(r[0]).trim();
+    if (!(k in o)) return;
+    try {
+      const v = JSON.parse(r[1]);
+      if (Array.isArray(o[k])) { if (Array.isArray(v) && v.length) o[k] = v; }
+      else if (o[k] && typeof o[k] === 'object') { if (v && typeof v === 'object') o[k] = Object.assign(o[k], v); }
+      else if (typeof v === typeof o[k]) o[k] = v;
+    } catch (e) {}
+  });
+  return o;
+}
+
+function writeSet_(sh, s) {
+  const keys = Object.keys(DEF_SET);
+  sh.clearContents();
+  sh.getRange(1, 1, keys.length + 1, 2).setValues([['Kunci', 'Nilai (jangan diubah manual, ubah lewat aplikasi)']].concat(keys.map(k => [k, JSON.stringify(s[k] == null ? DEF_SET[k] : s[k])])));
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+}
+
+/* ---------------- login (lewat Prospek) ---------------- */
+function tokKey_(token) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token)).slice(0, 40);
+}
+// siapa pengguna ini & aksesnya (dicek ke Prospek, disimpan sementara 10 menit supaya cepat)
+function who_(token) {
+  if (!token) throw new Error('AUTH');
+  const c = CacheService.getScriptCache(), key = 'W_' + tokKey_(token);
+  const hit = c.get(key);
+  if (hit) return JSON.parse(hit);
+  const j = prospek_('voWho', token, {});
+  c.put(key, JSON.stringify(j), 600);   // akses yang dicabut berlaku paling lama 10 menit
+  return j;
+}
+
+function prospek_(action, token, extra) {
+  const res = UrlFetchApp.fetch(PROSPEK_API, {
+    method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true, followRedirects: true,
+    payload: JSON.stringify(Object.assign({ action: action, token: token }, extra || {}))
+  });
+  let j;
+  try { j = JSON.parse(res.getContentText()); } catch (e) { throw new Error('Server Prospek tidak bisa dihubungi'); }
+  if (!j.ok) {
+    if (['AUTH', 'NOVO'].indexOf(j.error) >= 0) throw new Error(j.error);
+    if (j.error === 'UNKNOWN') throw new Error('PROLAMA');
+    throw new Error(j.error || 'Gagal menghubungi Prospek');
+  }
+  return j.data;
+}
+
+function writer_(u) { if (u.vo !== 'kelola') throw new Error('Akun ini hanya bisa melihat data Virtual Office'); }
+
+/* ---------------- klien otomatis dari Prospek ---------------- */
+function sync_(token, force) {
+  const c = CacheService.getScriptCache();
+  if (!force && c.get('SYNC')) return 0;
+  let list;
+  try { list = prospek_('voClients', token, {}); } catch (e) { if (e.message === 'AUTH' || e.message === 'NOVO') throw e; return 0; }
+  c.put('SYNC', '1', 120);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const have = {};
+    read_('klien').forEach(k => { if (k.proId) have[k.proId] = 1; });
+    const set = readSet_(), lok = set.lokasi || [];
+    const pk = (set.paket || []).map(p => p.n);
+    let n = 0;
+    list.forEach(p => {
+      if (!p.id || have[p.id]) return;
+      const vo = norm_(p.vo), L = lok.find(l => vo && (norm_(l.n) === vo || vo.indexOf(norm_(l.n)) >= 0 || norm_(l.n).indexOf(vo) >= 0)) || lok[0] || {};
+      const paket = pk.find(x => norm_(x) === norm_(p.paketVo)) || pk.find(x => norm_(x) === norm_(p.paket)) || p.paketVo || '';
+      const t = now_();
+      write_('klien', {
+        id: uid_(), perusahaan: p.perusahaan || p.nama || '', nama: p.nama || '', wa: p.wa || '', email: p.email || '',
+        lokasi: L.id || '', paket: paket, mulai: '', lama: '', habis: '', status: 'baru', catatan: '', sumber: 'prospek', proId: p.id,
+        proInfo: [p.layanan, p.paket, p.brand, p.pic ? 'PIC ' + p.pic : '', p.tglLunas ? 'lunas ' + p.tglLunas : (p.tglDp ? 'DP ' + p.tglDp : '')].filter(String).join(' · '),
+        dibuat: t, diubah: t, oleh: 'Prospek'
+      });
+      n++;
+    });
+    if (n) bump_();
+    return n;
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------------- API ---------------- */
+function getAll(token, force) {
+  const u = who_(token);
+  let baru = 0, syncErr = '';
+  try { baru = sync_(token, !!force); } catch (e) { if (e.message === 'AUTH' || e.message === 'NOVO') throw e; syncErr = e.message; }
+  const out = { user: u, settings: readSet_(), ver: ver_(), baru: baru, syncErr: syncErr };
+  KIND.forEach(k => { out[k] = read_(k).map(o => { delete o._row; return o; }); });
+  return out;
+}
+
+function clean_(kind, r, set, u) {
+  const o = {};
+  F[kind].forEach(f => { if (r[f[0]] !== undefined) o[f[0]] = NUM[f[0]] ? (Number(r[f[0]]) || 0) : String(r[f[0]] == null ? '' : r[f[0]]).trim().slice(0, 1000); });
+  if (kind === 'klien') {
+    if (!o.perusahaan && !o.nama) throw new Error('Nama perusahaan / klien wajib diisi');
+    if (o.mulai && !isD_(o.mulai)) throw new Error('Tanggal mulai tidak valid');
+    if (o.lama && (o.lama < 1 || o.lama > 120)) throw new Error('Lama sewa 1–120 bulan');
+    if (o.status && ['baru', 'aktif', 'berhenti'].indexOf(o.status) < 0) o.status = 'aktif';
+  }
+  if (kind === 'surat') {
+    if (!o.klien) throw new Error('Pilih klien');
+    if (!isD_(o.tgl)) throw new Error('Tanggal datang wajib diisi');
+    if (o.status && ['menunggu', 'diambil', 'diteruskan'].indexOf(o.status) < 0) o.status = 'menunggu';
+  }
+  if (kind === 'booking') {
+    if (!isD_(o.tgl)) throw new Error('Tanggal wajib diisi');
+    if (!isT_(o.mulai) || !isT_(o.selesai) || mins_(o.selesai) <= mins_(o.mulai)) throw new Error('Jam selesai harus setelah jam mulai');
+    if (!o.klien && !o.tamu) throw new Error('Pilih klien atau isi nama tamu');
+    const L = (set.lokasi || []).find(l => l.id === o.lokasi);
+    if (!L) throw new Error('Lokasi tidak ditemukan');
+    if (!(L.ruang || []).some(x => x.id === o.ruang)) throw new Error('Ruang tidak ditemukan');
+  }
+  if (kind === 'tagihan') {
+    if (!o.klien) throw new Error('Pilih klien');
+    if (!isD_(o.tgl)) throw new Error('Tanggal wajib diisi');
+    if (o.lunas && !isD_(o.lunas)) throw new Error('Tanggal lunas tidak valid');
+  }
+  o.oleh = u.name;
+  return o;
+}
+
+// jatah gratis & biaya booking dihitung di server (sumber kebenaran)
+function hitungBooking_(o, all, set) {
+  const L = set.lokasi.find(l => l.id === o.lokasi), R = L.ruang.find(x => x.id === o.ruang);
+  const dur = (mins_(o.selesai) - mins_(o.mulai)) / 60;
+  let gratis = 0;
+  if (o.klien) {
+    const k = read_('klien').find(x => x.id === o.klien);
+    const P = k && (set.paket || []).find(p => norm_(p.n) === norm_(k.paket));
+    const jatah = P ? Number(P.jam) || 0 : 0;
+    if (jatah > 0) {
+      const ym = o.tgl.slice(0, 7);
+      const used = all.filter(b => b.klien === o.klien && b.id !== o.id && String(b.tgl).slice(0, 7) === ym).reduce((s, b) => s + (Number(b.jamGratis) || 0), 0);
+      gratis = Math.max(0, Math.min(dur, jatah - used));
+    }
+  }
+  o.jamGratis = Math.round(gratis * 100) / 100;
+  o.biaya = Math.round((dur - gratis) * (Number(R.harga) || 0));
+  return o;
+}
+
+function save(token, kind, rec) {
+  const u = who_(token); writer_(u);
+  if (KIND.indexOf(kind) < 0) throw new Error('UNKNOWN');
+  const set = readSet_(), lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const all = read_(kind), cur = rec.id ? all.find(x => x.id === rec.id) : null;
+    if (rec.id && !cur) throw new Error('Data sudah dihapus orang lain. Muat ulang.');
+    const base = cur ? Object.assign({}, cur) : {}; delete base._row;
+    const o = clean_(kind, Object.assign(base, rec), set, u);
+    o.id = cur ? cur.id : uid_();
+    if (kind === 'klien') {
+      if (!cur) { o.sumber = 'manual'; o.dibuat = now_(); o.proId = ''; o.proInfo = ''; }
+      else { delete o.proId; delete o.proInfo; delete o.sumber; delete o.dibuat; }
+      const mulai = o.mulai !== undefined ? o.mulai : (cur && cur.mulai), lama = o.lama !== undefined ? o.lama : (cur && cur.lama);
+      // habis sewa ikut hitungan mulai + lama, kecuali diisi manual (rec.habisManual)
+      if (rec.habisManual && isD_(rec.habis)) o.habis = rec.habis;
+      else o.habis = habisOf_(mulai, lama);
+      if (o.habis && (!o.status || o.status === 'baru')) o.status = 'aktif';
+      if (!o.status) o.status = o.habis ? 'aktif' : 'baru';
+      o.diubah = now_();
+    }
+    if (kind === 'surat' && !o.status) o.status = 'menunggu';
+    if (kind === 'booking') {
+      const bentrok = all.find(b => b.id !== o.id && b.lokasi === o.lokasi && b.ruang === o.ruang && b.tgl === o.tgl &&
+        mins_(b.mulai) < mins_(o.selesai) && mins_(o.mulai) < mins_(b.selesai));
+      if (bentrok) throw new Error('Ruang sudah dibooking ' + bentrok.mulai + '–' + bentrok.selesai + '. Pilih jam atau ruang lain.');
+      hitungBooking_(o, all, set);
+      if (rec.biayaManual && rec.biaya !== '' && rec.biaya != null) o.biaya = Math.max(0, Number(rec.biaya) || 0);
+    }
+    write_(kind, o, cur ? cur._row : null);
+    bump_();
+    const out = read_(kind).find(x => x.id === o.id); delete out._row;
+    return { rec: out, ver: ver_() };
+  } finally { lock.releaseLock(); }
+}
+
+function del(token, kind, id) {
+  const u = who_(token); writer_(u);
+  if (KIND.indexOf(kind) < 0) throw new Error('UNKNOWN');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const cur = read_(kind).find(x => x.id === id);
+    if (!cur) return { ver: ver_() };
+    if (kind === 'klien') {
+      if (cur.proId) throw new Error('Klien dari Prospek tidak bisa dihapus (akan masuk lagi otomatis). Ubah statusnya jadi Berhenti.');
+      if (read_('surat').some(s => s.klien === id) || read_('booking').some(b => b.klien === id) || read_('tagihan').some(t => t.klien === id))
+        throw new Error('Klien ini masih punya surat / booking / tagihan. Ubah statusnya jadi Berhenti saja.');
+    }
+    ss_().getSheetByName(SH[kind]).deleteRow(cur._row);
+    bump_();
+    return { ver: ver_() };
+  } finally { lock.releaseLock(); }
+}
+
+// perpanjang sewa: tanggal habis maju n bulan + tagihan perpanjangan dibuat
+function perpanjang(token, id, bulan, nominal, jt, ket) {
+  const u = who_(token); writer_(u);
+  const n = Math.round(Number(bulan) || 0);
+  if (n < 1 || n > 60) throw new Error('Lama perpanjangan 1–60 bulan');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const k = read_('klien').find(x => x.id === id);
+    if (!k) throw new Error('Klien tidak ditemukan');
+    if (!isD_(k.habis)) throw new Error('Isi dulu tanggal mulai & lama sewa klien ini');
+    const dari = addDays_(k.habis, 1), habis = addDays_(addMonths_(dari, n), -1);
+    write_('klien', { habis: habis, lama: (Number(k.lama) || 0) + n, status: 'aktif', diubah: now_(), oleh: u.name }, k._row);
+    const lbl = n % 12 === 0 ? (n / 12) + ' tahun' : n + ' bulan';
+    write_('tagihan', { id: uid_(), klien: id, tgl: today_(), jt: isD_(jt) ? jt : dari, ket: String(ket || ('Perpanjangan ' + lbl + ' (' + dari + ' s.d. ' + habis + ')')).slice(0, 300),
+      bulan: n, nominal: Math.max(0, Number(nominal) || 0), lunas: '', oleh: u.name });
+    bump_();
+    return { habis: habis, ver: ver_() };
+  } finally { lock.releaseLock(); }
+}
+
+function saveSettings(token, s) {
+  const u = who_(token); writer_(u);
+  if (!s || typeof s !== 'object') throw new Error('Data pengaturan kosong');
+  const cur = readSet_(), o = {};
+  const lok = Array.isArray(s.lokasi) ? s.lokasi : cur.lokasi;
+  o.lokasi = lok.filter(l => l && String(l.n || '').trim()).map((l, i) => ({
+    id: String(l.id || ('L' + Date.now().toString(36) + i)), n: String(l.n).trim().slice(0, 80), kota: String(l.kota || '').trim().slice(0, 80),
+    alamat: String(l.alamat || '').trim().slice(0, 300), aktif: l.aktif !== false,
+    ruang: (Array.isArray(l.ruang) ? l.ruang : []).filter(r => r && String(r.n || '').trim()).map((r, j) => ({
+      id: String(r.id || ('R' + Date.now().toString(36) + i + j)), n: String(r.n).trim().slice(0, 60), kap: Math.max(0, Math.round(Number(r.kap) || 0)), harga: Math.max(0, Math.round(Number(r.harga) || 0)) }))
+  }));
+  if (!o.lokasi.length) throw new Error('Minimal 1 lokasi');
+  o.paket = (Array.isArray(s.paket) ? s.paket : cur.paket).filter(p => p && String(p.n || '').trim()).map(p => ({ n: String(p.n).trim().slice(0, 40), jam: Math.max(0, Number(p.jam) || 0) }));
+  if (!o.paket.length) throw new Error('Minimal 1 paket');
+  const j = s.jam || cur.jam;
+  o.jam = { buka: isT_(j.buka) ? j.buka : '08:00', tutup: isT_(j.tutup) ? j.tutup : '18:00' };
+  o.ingat = Math.min(120, Math.max(1, Math.round(Number(s.ingat) || cur.ingat || 30)));
+  const w = s.wa || cur.wa;
+  o.wa = { panjang: String(w.panjang || WA_PANJANG).slice(0, 1500), surat: String(w.surat || WA_SURAT).slice(0, 1500) };
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { writeSet_(ss_().getSheetByName(SH.set), o); bump_(); } finally { lock.releaseLock(); }
+  return { settings: readSet_(), ver: ver_() };
+}
+
+function upload(token, name, mime, data) {
+  const u = who_(token); writer_(u);
+  if (!/^image\/|^application\/pdf$/.test(String(mime || ''))) throw new Error('Hanya foto atau PDF');
+  const bytes = Utilities.base64Decode(String(data || ''));
+  if (bytes.length > 8 * 1024 * 1024) throw new Error('File terlalu besar (maks 8 MB)');
+  const props = PropertiesService.getScriptProperties();
+  let folder;
+  try { folder = DriveApp.getFolderById(props.getProperty('FOLDER') || 'x'); } catch (e) {
+    folder = DriveApp.createFolder('Virtual Office - Foto Surat'); props.setProperty('FOLDER', folder.getId());
+  }
+  const f = folder.createFile(Utilities.newBlob(bytes, mime, String(name || 'surat').slice(0, 80)));
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { url: f.getUrl() };
+}
+
+// Jalankan sekali dari editor untuk memberi izin (Drive, UrlFetch) dan menyiapkan sheet
+function setup() {
+  ensure_();
+  DriveApp.getRootFolder();
+  UrlFetchApp.fetch(PROSPEK_API + '?ping=1', { muteHttpExceptions: true });
+  Logger.log('Siap. Sheet: ' + ss_().getSheets().map(s => s.getName()).join(', '));
+}
