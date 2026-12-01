@@ -525,7 +525,9 @@ function kontrak(token, id, r) {
     if (!k.skd || r.skdBaru) {
       const no = Math.max(Number(set.skd.last) || 0, skdMax_(all)) + 1;   // lanjut dari nomor terbesar (setting / data lama)
       if (k.skd) o.skdRiw = [k.skdRiw, k.skd].filter(String).join(', ').slice(0, 1000);   // nomor periode sebelumnya disimpan
-      o.skd = String(set.skd.format || DEF_SET.skd.format).replace('{no}', ('0000' + no).slice(-5)).replace('{bln}', tgl.slice(5, 7)).replace('{thn}', tgl.slice(0, 4));
+      const kp = /silver/i.test(String(k.paket || '')) ? 'SVR' : 'BSC';   // kode paket: Silver = SVR, Basic = BSC
+      o.skd = String(set.skd.format || DEF_SET.skd.format).replace('{no}', ('0000' + no).slice(-5)).replace('{bln}', tgl.slice(5, 7)).replace('{thn}', tgl.slice(0, 4))
+        .replace('{paket}', kp).replace(/\/(BSC|SVR)\//i, '/' + kp + '/');
       set.skd.last = no;
       writeSet_(ss_().getSheetByName(SH.set), set);
     }
