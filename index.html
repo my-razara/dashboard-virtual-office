@@ -174,6 +174,8 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
   .rgrid{grid-template-columns:1fr 1fr}
 }
 @media print{.side,.bnav,.top .tr{display:none!important}.shell{display:block}}
+.rq{color:var(--bad);font-weight:800}
+.req-note{margin:0;font-size:12.5px;color:var(--ink-2);font-weight:500}
 </style>
 </head>
 <body data-v="home">
@@ -831,6 +833,8 @@ async function impTemplate(){
 
 /* ---------- form tambah / ubah ---------- */
 let ED=null; // {kind, rec}
+const RQ=`<span class="rq" aria-hidden="true">*</span>`;
+const REQNOTE={klien:"isi nama perusahaan atau nama kontak; kalau tanggal mulai diisi, lama sewa juga wajib",surat:"",booking:"pilih klien atau isi nama tamu",tagihan:"",pj:"",kontrak:""};
 const opt=(list,v)=>list.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(l)}</option>`).join("");
 const kOpts=v=>`<option value="">Pilih klien…</option>`+D.klien.filter(k=>k.status!=="berhenti"||k.id===v).filter(k=>!LOK||k.lokasi===LOK||k.id===v).sort((a,b)=>kNm(a).localeCompare(kNm(b))).map(k=>`<option value="${esc(k.id)}"${k.id===v?" selected":""}>${esc(kNm(k))}${k.paket?" · "+esc(k.paket):""}</option>`).join("");
 const LAMA=[[1,"1 bulan"],[3,"3 bulan"],[6,"6 bulan"],[12,"1 tahun"],[18,"1,5 tahun"],[24,"2 tahun"],[36,"3 tahun"],[48,"4 tahun"],[60,"5 tahun"]];
@@ -843,9 +847,9 @@ function openEd(kind,rec){
   let h="";
   if(kind==="klien"){
     const lok=r.lokasi||curLok();
-    h=`<label class="f full">Perusahaan<input name="perusahaan" value="${esc(r.perusahaan||"")}" maxlength="120"></label>
+    h=`<label class="f full">Perusahaan ${RQ}<input name="perusahaan" value="${esc(r.perusahaan||"")}" maxlength="120"></label>
       <label class="f">Nama kontak<input name="nama" value="${esc(r.nama||"")}" maxlength="80"></label><label class="f">WhatsApp<input name="wa" inputmode="tel" value="${esc(r.wa||"")}" maxlength="30"></label>
-      <label class="f">Lokasi<select name="lokasi">${opt(S().lokasi.map(l=>[l.id,l.n]),lok)}</select></label><label class="f">Paket<select name="paket"><option value="">Pilih…</option>${opt(S().paket.map(p=>[p.n,p.n+(N(p.jam)?" · "+jamTxt(p.jam)+" meeting/bln":"")]),r.paket||"")}${r.paket&&!S().paket.some(p=>p.n===r.paket)?`<option selected>${esc(r.paket)}</option>`:""}</select></label>
+      <label class="f">Lokasi ${RQ}<select name="lokasi">${opt(S().lokasi.map(l=>[l.id,l.n]),lok)}</select></label><label class="f">Paket<select name="paket"><option value="">Pilih…</option>${opt(S().paket.map(p=>[p.n,p.n+(N(p.jam)?" · "+jamTxt(p.jam)+" meeting/bln":"")]),r.paket||"")}${r.paket&&!S().paket.some(p=>p.n===r.paket)?`<option selected>${esc(r.paket)}</option>`:""}</select></label>
       <label class="f">Mulai sewa<input type="date" name="mulai" value="${esc(r.mulai||"")}"><span class="hint" id="mulaiHint"></span></label><label class="f">Lama sewa${lamaSel("lama",r.lama)}</label>
       <label class="f" id="lamaXL" hidden>Jumlah bulan<input type="number" min="1" max="120" name="lamaX" value="${esc(r.lama||"")}"></label>
       <label class="f">Habis sewa<input type="date" name="habis" value="${esc(r.habis||"")}"><span class="hint">Otomatis dari mulai + lama. Boleh diubah manual.</span></label>
@@ -862,7 +866,7 @@ function openEd(kind,rec){
       <label class="f">Nama perwakilan<input name="nama" value="${esc(r.nama||"")}" maxlength="80"></label><label class="f">Jabatan<input name="jabatan" value="${esc(r.jabatan||"Direktur")}" maxlength="80"></label>
       <label class="f">Nomor NPWP<input name="npwp" value="${esc(r.npwp||"")}" maxlength="40"></label><label class="f">Telp / WhatsApp<input name="wa" value="${esc(r.wa||"")}" maxlength="30"></label>
       <label class="f full">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label>
-      <label class="f">Tanggal mulai<input type="date" name="kMulai" value="${esc(r.mulai||"")}"></label><label class="f">Tanggal berakhir<input type="date" name="kHabis" value="${esc(r.habis||"")}"></label>
+      <label class="f">Tanggal mulai ${RQ}<input type="date" name="kMulai" value="${esc(r.mulai||"")}"></label><label class="f">Tanggal berakhir ${RQ}<input type="date" name="kHabis" value="${esc(r.habis||"")}"></label>
       <label class="f">Jangka waktu<input name="jangka" value="${esc(lamaKata(r.lama)||"1 Tahun")}" maxlength="40"></label><label class="f">Sistem tagihan<input name="sistem" value="${esc(lamaKata(r.lama)||"1 Tahun")}" maxlength="40"></label>
       <label class="f">Tanggal tanda tangan<input type="date" name="tgl" value="${esc(tgl)}"></label>
       <div class="f">Paket &amp; harga<b style="font-weight:650;color:var(--ink)">${esc(r.paket||"–")} · ${N(r.harga)?rp(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))+(r.ppn==="tidak"?"":" (incl. PPN)"):"harga belum diisi"}</b></div>
@@ -873,14 +877,14 @@ function openEd(kind,rec){
   if(kind==="pj"){
     const dari=addD(r.habis,1);
     h=`<p class="full" style="margin:0">Sewa <b>${esc(kNm(r))}</b> sekarang habis <b>${fmtD(r.habis)}</b>. Perpanjangan mulai ${fmtD(dari)}.</p>
-      <label class="f">Perpanjang selama${lamaSel("lama",12)}</label><label class="f" id="lamaXL" hidden>Jumlah bulan<input type="number" min="1" max="60" name="lamaX" value="12"></label>
+      <label class="f">Perpanjang selama ${RQ}${lamaSel("lama",12)}</label><label class="f" id="lamaXL" hidden>Jumlah bulan<input type="number" min="1" max="60" name="lamaX" value="12"></label>
       <label class="f">Habis baru<input name="habisBaru" value="${fmtD(addD(addMo(dari,12),-1))}" readonly></label>
       <label class="f">Nominal tagihan (Rp)<input class="money" inputmode="numeric" name="nominal" placeholder="0" value="${N(r.harga)?esc(mf(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))):""}"><span class="hint">${N(r.harga)?"Harga perpanjangan"+(r.ppn==="tidak"?"":" + PPN 11%"):"Harga perpanjangan klien belum diisi"} (per periode)</span></label><label class="f">Jatuh tempo<input type="date" name="jt" value="${esc(dari<TODAY?TODAY:dari)}"></label>
       <p class="hint full">Tanggal habis langsung maju dan tagihan perpanjangan dibuat (status belum bayar).</p>`;
   }
   if(kind==="surat"){
-    h=`<label class="f full">Klien<select name="klien">${kOpts(r.klien||"")}</select></label>
-      <label class="f">Tanggal datang<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Jenis<select name="jenis">${opt([["Surat","Surat"],["Paket","Paket"],["Dokumen","Dokumen"]],r.jenis||"Surat")}</select></label>
+    h=`<label class="f full">Klien ${RQ}<select name="klien">${kOpts(r.klien||"")}</select></label>
+      <label class="f">Tanggal datang ${RQ}<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Jenis<select name="jenis">${opt([["Surat","Surat"],["Paket","Paket"],["Dokumen","Dokumen"]],r.jenis||"Surat")}</select></label>
       <label class="f full">Pengirim<input name="dari" list="dlDari" value="${esc(r.dari||"")}" maxlength="120" placeholder="mis. KPP Pratama, Bank BCA, BPJS, JNE"><datalist id="dlDari">${[...new Set(D.surat.map(s=>s.dari).filter(Boolean))].slice(0,60).map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
       <label class="f full">Keterangan<input name="ket" value="${esc(r.ket||"")}" maxlength="300" placeholder="opsional"></label>
       <label class="ck full"><input type="checkbox" name="penting"${r.penting?" checked":""}> ⚠ Penting (pajak, pengadilan, bank, dll)</label>
@@ -890,22 +894,24 @@ function openEd(kind,rec){
   }
   if(kind==="booking"){
     const lok=r.lokasi||curLok(),L=lokOf(lok)||{ruang:[]};
-    h=`<label class="f">Tanggal<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Lokasi<select name="lokasi">${opt(S().lokasi.map(l=>[l.id,l.n]),lok)}</select></label>
-      <label class="f">Jam mulai<input type="time" name="mulai" step="900" value="${esc(r.mulai||"09:00")}"></label><label class="f">Jam selesai<input type="time" name="selesai" step="900" value="${esc(r.selesai||"10:00")}"></label>
-      <label class="f full">Ruang<select name="ruang">${opt((L.ruang||[]).map(x=>[x.id,x.n+(x.kap?" · "+x.kap+" orang":"")+(N(x.harga)?" · "+rp(x.harga)+"/jam":"")]),r.ruang||(L.ruang[0]||{}).id||"")}</select></label>
+    h=`<label class="f">Tanggal ${RQ}<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Lokasi ${RQ}<select name="lokasi">${opt(S().lokasi.map(l=>[l.id,l.n]),lok)}</select></label>
+      <label class="f">Jam mulai ${RQ}<input type="time" name="mulai" step="900" value="${esc(r.mulai||"09:00")}"></label><label class="f">Jam selesai ${RQ}<input type="time" name="selesai" step="900" value="${esc(r.selesai||"10:00")}"></label>
+      <label class="f full">Ruang ${RQ}<select name="ruang">${opt((L.ruang||[]).map(x=>[x.id,x.n+(x.kap?" · "+x.kap+" orang":"")+(N(x.harga)?" · "+rp(x.harga)+"/jam":"")]),r.ruang||(L.ruang[0]||{}).id||"")}</select></label>
       <label class="f full">Klien<select name="klien">${kOpts(r.klien||"").replace("Pilih klien…","Tamu umum (bukan klien VO)")}</select></label>
-      <label class="f" data-tamu>Nama tamu<input name="tamu" value="${esc(r.tamu||"")}" maxlength="100"></label><label class="f" data-tamu>WA tamu<input name="waTamu" inputmode="tel" value="${esc(r.waTamu||"")}" maxlength="30"></label>
+      <label class="f" data-tamu>Nama tamu ${RQ}<input name="tamu" value="${esc(r.tamu||"")}" maxlength="100"></label><label class="f" data-tamu>WA tamu<input name="waTamu" inputmode="tel" value="${esc(r.waTamu||"")}" maxlength="30"></label>
       <label class="f">Jumlah orang<input type="number" min="1" name="orang" value="${esc(r.orang||"")}"></label><label class="f">Pembayaran<select name="bayar">${opt([["","Belum dibayar"],["lunas","Sudah dibayar"]],r.bayar||"")}</select></label>
       <div class="full banner" id="bkCalc" style="margin:0"></div>
       <label class="ck full"><input type="checkbox" name="biayaManual"> Ubah biaya manual</label><label class="f full" id="bmL" hidden>Biaya (Rp)<input class="money" inputmode="numeric" name="biaya" value="${esc(mf(r.biaya))}"></label>
       <label class="f full">Keterangan<input name="ket" value="${esc(r.ket||"")}" maxlength="300"></label>`;
   }
   if(kind==="tagihan"){
-    h=`<label class="f full">Klien<select name="klien">${kOpts(r.klien||"")}</select></label>
-      <label class="f">Tanggal<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Jatuh tempo<input type="date" name="jt" value="${esc(r.jt||"")}"></label>
+    h=`<label class="f full">Klien ${RQ}<select name="klien">${kOpts(r.klien||"")}</select></label>
+      <label class="f">Tanggal ${RQ}<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Jatuh tempo<input type="date" name="jt" value="${esc(r.jt||"")}"></label>
       <label class="f full">Keterangan<input name="ket" value="${esc(r.ket||"")}" maxlength="300" placeholder="mis. Sewa VO 1 tahun, biaya ruang meeting"></label>
       <label class="f">Nominal (Rp)<input class="money" inputmode="numeric" name="nominal" value="${esc(mf(r.nominal))}"></label><label class="f">Tanggal lunas<input type="date" name="lunas" value="${esc(r.lunas||"")}"><span class="hint">Kosongkan kalau belum dibayar</span></label>`;
   }
+  if(!ro)h=`<p class="req-note full">Kolom bertanda ${RQ} wajib diisi${REQNOTE[kind]?" · "+REQNOTE[kind]:""}. Kolom lainnya opsional (boleh dikosongkan).</p>`+h;
+  h=h.replace(/(<label class="f[^"]*"[^>]*>)([^<]+?)\s*(<span class="rq"[^>]*>\*<\/span>)/g,"$1<span>$2 $3</span>");
   f.innerHTML=h+`<div class="err full" id="edErr" role="alert"></div>`;
   if(ro)f.querySelectorAll("input:not([name=kMulai]):not([name=kHabis]):not([name=jangka]):not([name=sistem]):not([name=tgl]),select,textarea").forEach(x=>x.disabled=true);
   edSync();const d=$("#edDlg");if(!d.open)d.showModal();
