@@ -723,6 +723,10 @@ const fmtX=d=>d?String(d).slice(8,10)+"-"+BLN_X[+String(d).slice(5,7)-1]+"-"+Str
 const lamaKata=n=>{n=N(n);if(!n)return "";return n%12===0?(n/12)+" Tahun":n+" Bulan"};
 const cekUrl=kode=>(CFG.CEK_URL||location.origin+location.pathname.replace(/[^/]*$/,"")+"cek.html")+"?k="+encodeURIComponent(kode);
 const lokAlamat=L=>(L&&L.alamat)||(L&&/aminta/i.test(L.n)?ALAMAT_AMINTA:"")||S().kop.alamat||"";
+async function ttdFromFile(f){
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Gambar tidak bisa dibaca"));i.src=URL.createObjectURL(f)});
+  let w=Math.min(520,img.width),url="";for(let n=0;n<6;n++){const c=document.createElement("canvas");c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext("2d").drawImage(img,0,0,c.width,c.height);url=c.toDataURL("image/png");if(url.length<=44000)break;w=Math.round(w*.8)}
+  if(url.length>44000)throw new Error("Gambar terlalu besar, coba yang lebih kecil");return url}
 let qrLib=null;
 function loadQR(){if(window.qrcode)return Promise.resolve();if(qrLib)return qrLib;
   qrLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";s.onload=ok;s.onerror=()=>{qrLib=null;no(new Error("Gagal memuat pembuat QR. Cek internet lalu coba lagi."))};document.head.appendChild(s)});return qrLib}
@@ -953,7 +957,7 @@ function openEd(kind,rec){
       <div class="f">Paket &amp; harga<b style="font-weight:650;color:var(--ink)">${esc(r.paket||"–")} · ${N(r.harga)?rp(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))+(r.ppn==="tidak"?"":" (incl. PPN)"):"harga belum diisi"}</b></div>
       ${r.skd?`<p class="full" style="margin:0">No. surat domisili: <b>${esc(r.skd)}</b></p><label class="ck full"><input type="checkbox" name="skdBaru"> Buat nomor surat domisili baru (mis. untuk perpanjangan)</label>`:`<p class="full hint" style="margin:0">Nomor surat domisili dibuat otomatis (lanjutan dari nomor terakhir di Pengaturan).</p>`}
       ${!N(r.harga)?`<div class="full banner w" style="margin:0">Harga perpanjangan klien ini belum diisi, jadi harga di kontrak Rp 0. Isi dulu lewat tombol Ubah.</div>`:""}
-      ${!(S().ttd||{}).img?`<div class="full banner w" style="margin:0">Gambar tanda tangan belum diupload di Pengaturan → Kontrak.</div>`:""}`;
+      ${!(S().ttd||{}).img?`<div class="full banner w" id="ttdWarn" style="margin:0">⚠ Gambar tanda tangan + cap belum ada, jadi kontrak tercetak tanpa TTD.${canW()?`<label class="f" style="margin-top:8px">Upload sekarang (sekali saja, dipakai untuk semua kontrak)<input type="file" accept="image/png,image/jpeg" data-ttdquick></label>`:" Minta admin mengupload di Pengaturan."}</div>`:""}`;
   }
   if(kind==="pj"){
     const dari=addD(r.habis,1);
@@ -1153,10 +1157,10 @@ document.addEventListener("change",e=>{
   if(t.matches("[data-impsheet]")){IMP.sel=t.value==="all"?"all":+t.value;impPaint();return}
   if(t.matches("[data-imphr]")){const c=impCur();c.hr=Math.max(0,(+t.value||1)-1);impGuess(c);impPaint();return}
   if(t.matches("[data-impmap]")){const c=impCur(),k=t.dataset.impmap;if(t.value==="")delete c.map[k];else c.map[k]=+t.value;impPaint();return}
-  if(t.matches("[data-ttdup]")&&t.files[0]){const f=t.files[0];(async()=>{try{
-    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Gambar tidak bisa dibaca"));i.src=URL.createObjectURL(f)});
-    let w=Math.min(520,img.width),url="";for(let n=0;n<6;n++){const c=document.createElement("canvas");c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext("2d").drawImage(img,0,0,c.width,c.height);url=c.toDataURL("image/png");if(url.length<=44000)break;w=Math.round(w*.8)}
-    if(url.length>44000)throw new Error("Gambar terlalu besar, coba yang lebih kecil");SE.ttd.img=url;rSet();toast("Tanda tangan siap — klik Simpan pengaturan")}catch(x){toast(x.message)}})();return}
+  if(t.matches("[data-ttdup]")&&t.files[0]){(async()=>{try{SE.ttd.img=await ttdFromFile(t.files[0]);rSet();toast("Tanda tangan siap — klik Simpan pengaturan")}catch(x){toast(x.message)}})();return}
+  if(t.matches("[data-ttdquick]")&&t.files[0]){(async()=>{try{const url=await ttdFromFile(t.files[0]);
+    const res=await call("saveSettings",{settings:Object.assign({},S(),{ttd:Object.assign({},S().ttd,{img:url})})});D.settings=res.settings;normSet();D.ver=res.ver;sSet(D);SE=null;
+    const w=$("#ttdWarn");if(w)w.outerHTML=`<div class="full banner" style="margin:0">✓ Tanda tangan + cap tersimpan. Kontrak berikutnya otomatis memakai gambar ini.</div>`;toast("Tanda tangan tersimpan")}catch(x){toast(x.message)}})();return}
   if(t.matches("[data-lok]")){LOK=t.value;ls.set("vo_lok",LOK);$$("[data-lok]").forEach(s=>s.value=LOK);render();return}
   if(t.closest("#edFrm"))edSync(t.name);
 });
