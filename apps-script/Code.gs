@@ -477,14 +477,31 @@ function importKlien(token, rows) {
   if (rows.length > 2000) throw new Error('Maksimal 2000 baris sekali import');
   const set = readSet_(), lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const have = {}; read_('klien').forEach(k => { have[norm_(k.perusahaan || k.nama)] = 1; });
-    const lok = set.lokasi || [], t = now_(), list = []; let dup = 0, bad = 0;
+    const have = {}, ada = {}; read_('klien').forEach(k => { ada[norm_(k.perusahaan || k.nama)] = k; });
+    const lok = set.lokasi || [], t = now_(), list = []; let dup = 0, bad = 0, upd = 0;
+    const isi = v => v !== '' && v != null && !(typeof v === 'number' && !v);
     rows.forEach(r => {
       let o;
       try { o = clean_('klien', Object.assign({}, r, { id: '' }), set, u); } catch (e) { bad++; return; }
       const key = norm_(o.perusahaan || o.nama);
       if (have[key]) { dup++; return; }
       have[key] = 1;
+      const k = ada[key];
+      if (k) {   // klien sudah ada (mis. masuk dari Prospek) → lengkapi kolom yang masih kosong saja
+        const pt = {};
+        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan'].forEach(f => { if (!isi(k[f]) && isi(o[f])) pt[f] = o[f]; });
+        if (!isi(k.skd) && r.skd) pt.skd = String(r.skd).slice(0, 60);
+        if (!isi(k.harga) && isi(o.harga)) { pt.harga = o.harga; pt.ppn = o.ppn || 'ya'; }
+        if (!isi(k.mulai) && !isi(k.habis)) {
+          if (isi(o.mulai)) pt.mulai = o.mulai;
+          if (isi(o.lama)) pt.lama = o.lama;
+          const h = isD_(r.habis) ? r.habis : habisOf_(o.mulai, o.lama);
+          if (h) { pt.habis = h; if (k.status === 'baru') pt.status = 'aktif'; }
+        }
+        if (r.status === 'berhenti' && k.status !== 'berhenti') pt.status = 'berhenti';
+        if (Object.keys(pt).length) { pt.diubah = t; pt.oleh = u.name; write_('klien', pt, k._row); upd++; } else dup++;
+        return;
+      }
       const L = lok.find(l => l.id === o.lokasi) || lok.find(l => norm_(l.n) === norm_(r.lokasi)) || lok[0] || {};
       o.lokasi = L.id || '';
       o.id = uid_(); o.sumber = 'import'; o.proId = ''; o.proInfo = ''; o.kode = ''; o.skd = String(r.skd || '').slice(0, 60); o.skdTgl = '';
@@ -495,8 +512,8 @@ function importKlien(token, rows) {
       list.push(o);
     });
     appendMany_('klien', list);
-    if (list.length) bump_();
-    return { masuk: list.length, dobel: dup, gagal: bad, ver: ver_() };
+    if (list.length || upd) bump_();
+    return { masuk: list.length, lengkap: upd, dobel: dup, gagal: bad, ver: ver_() };
   } finally { lock.releaseLock(); }
 }
 
