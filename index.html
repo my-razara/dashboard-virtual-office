@@ -250,6 +250,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <button type="button" class="it" data-new="klien">＋ Klien VO baru (manual)</button>
     <button type="button" class="it" data-new="tagihan">₹ Tagihan sewa</button>
     <button type="button" class="it" data-act="import">⤓ Import klien dari Excel (data lama)</button>
+    <p class="hint" style="margin:8px 12px 0">Pembayaran klien baru dicatat di Prospek. Perpanjangan: buka klien → Perpanjang → Tandai lunas di Tagihan sewa.</p>
   </div>
 </dialog>
 
@@ -528,7 +529,10 @@ function rTagihan(){
   const sum=L.reduce((s,t)=>s+N(t.nominal),0);
   let h=`<div class="bar"><div class="seg">${[["belum","Belum lunas"],["lunas","Lunas"],["semua","Semua"]].map(([k,l])=>`<button type="button" data-tf="${k}" class="${tFil===k?"on":""}">${l}<i>${all.filter(t=>k==="semua"||(k==="belum"?!t.lunas:!!t.lunas)).length}</i></button>`).join("")}</div><b class="num">${rp(sum)}</b><span class="sp"></span><button class="btn primary w-only" type="button" data-new="tagihan">+ Tagihan</button></div>`;
   h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Keterangan</th><th>Jatuh tempo</th><th class="r">Nominal</th><th>Status</th><th></th></tr></thead><tbody>${L.map(t=>{const k=kById(t.klien);return `<tr class="cl" data-t="${esc(t.id)}"><td><b>${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${esc(t.ket||"–")}${t.jt?" · jatuh tempo "+fmtDs(t.jt):""}</small></td><td class="dcol">${esc(t.ket||"–")}<small>dibuat ${fmtD(t.tgl)}</small></td><td class="dcol">${t.jt?fmtD(t.jt):"–"}</td><td class="r num"><span class="d-only">${rp(t.nominal)}</span><b class="mx">${rpS(t.nominal)}</b><span class="mx">${tTag(t)}</span></td><td class="dcol">${tTag(t)}</td><td class="r">${!t.lunas&&canW()?`<button class="btn sm" type="button" data-tlunas="${esc(t.id)}">Tandai lunas</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${tFil==="belum"?"Tidak ada tagihan yang belum lunas 👍":"Belum ada data."}</p>`}</div>
-    <p class="note">Tagihan perpanjangan dibuat otomatis saat menekan tombol Perpanjang di data klien. Pembayaran tetap dicatat juga di aplikasi Finance kalau perlu masuk pembukuan.</p>`;
+    <div class="card" style="margin-top:12px;font-size:13px;line-height:1.6"><h3>📝 Catat pembayaran di mana?</h3>
+      <div><b>Klien baru</b> (sewa pertama) → catat DP / pelunasan di <b>Prospek</b>. Setelah dibayar, klien otomatis masuk ke sini (status Lengkapi).</div>
+      <div><b>Perpanjangan</b> klien lama → di <b>sini</b>: buka klien → <b>Perpanjang</b> (tagihan otomatis dibuat) → setelah dibayar klik <b>Tandai lunas</b> (ubah tanggal lunas kalau bayarnya bukan hari ini).</div>
+      <div><b>Pembukuan</b> → uang masuknya dicatat juga di <b>Finance</b> (Finance tidak mengambil data dari Prospek / VO).</div></div>`;
   $("#v-tagihan").innerHTML=h;
 }
 
