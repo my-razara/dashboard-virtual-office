@@ -117,7 +117,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .cal .c:hover{background:var(--panel-2)}
 body.ro .cal .c{cursor:default}
 .bk{position:absolute;left:3px;right:3px;border-radius:8px;padding:4px 7px;font-size:11.5px;line-height:1.3;font-weight:650;z-index:1;overflow:hidden;cursor:pointer;border-left:3px solid}
-.bk small{display:block;font-weight:600;opacity:.85}
+.bk small{display:block;font-weight:600;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk{white-space:nowrap;text-overflow:ellipsis}
 .bk.k0{background:var(--acc-soft);color:var(--acc-ink);border-color:var(--acc)}.bk.k1{background:var(--blue-soft);color:var(--blue);border-color:var(--blue)}.bk.k2{background:var(--warn-soft);color:var(--warn-ink);border-color:var(--warn)}
 .daylist .row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}.daylist .row:last-child{border-bottom:0}
 .daylist .tm2{width:92px;flex:none;font-weight:700;font-size:13px}.daylist .tx b{display:block}.daylist .tx small{display:block}
@@ -166,12 +167,13 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
   .mb{grid-template-columns:1fr}
   dialog{width:100vw;max-width:100vw;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:94vh}
   .tb.resp thead{display:none}
-  .tb.resp tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.tb.resp tr:last-child{border-bottom:0}
+  .tb.resp tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .tb.resp td.act{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap}.tb.resp td.act:empty{display:none}.tb.resp tr:last-child{border-bottom:0}
   .tb.resp td{border:0;padding:0;min-width:0}.tb.resp td.dcol{display:none}.tb.resp td.r:empty{display:none}
   .tb.resp td b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .top{flex-wrap:nowrap}.top>div:first-child{min-width:0}.top .tr{flex-wrap:nowrap}.top select.pill{max-width:150px;padding:6px 10px}
   .kpis>:last-child:nth-child(odd){grid-column:1/-1}
-  .rgrid{grid-template-columns:1fr 1fr}
+  .rgrid{grid-template-columns:minmax(0,1.2fr) 58px minmax(0,1fr) 28px}.rgrid small{font-size:11px;line-height:1.2}
 }
 @media print{.side,.bnav,.top .tr{display:none!important}.shell{display:block}}
 .rq{color:var(--bad);font-weight:800}
@@ -228,6 +230,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .dempty{margin:0 4px 12px;font-size:13px}
 #detDlg{background:var(--bg)}
 @media (max-width:900px){.lsrch{flex:1 1 100%;order:-1!important}}
+@media (max-width:1250px){.g2.setg{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-v="home">
@@ -562,7 +565,7 @@ function rSurat(){
   L.sort((a,b)=>sFil==="menunggu"?a.tgl.localeCompare(b.tgl):b.tgl.localeCompare(a.tgl));
   let h=`<div class="bar"><div class="seg">${[["menunggu","Belum diambil"],["selesai","Selesai"],["semua","Semua"]].map(([k,l])=>`<button type="button" data-sf="${k}" class="${sFil===k?"on":""}">${l}<i>${all.filter(s=>k==="semua"||(k==="menunggu"?s.status==="menunggu":s.status!=="menunggu")).length}</i></button>`).join("")}</div>
     <input class="srch" type="search" placeholder="Cari klien, pengirim…" value="${esc(sQ)}" data-sq aria-label="Cari surat"><span class="sp"></span><button class="btn primary w-only" type="button" data-new="surat">+ Catat surat</button></div>`;
-  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Surat / paket</th><th>Datang</th><th>Status</th><th></th></tr></thead><tbody>${L.slice(0,300).map(s=>{const k=kById(s.klien);return `<tr class="cl" data-s="${esc(s.id)}"><td><b>${s.penting?"⚠ ":""}${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${esc(s.jenis)} · ${esc(s.dari||"-")} · ${fmtDs(s.tgl)}${s.wa?" · WA ✓":""}</small><span class="mx" style="margin-top:3px">${sTag(s)}</span></td><td class="dcol">${esc(s.jenis)} · ${esc(s.dari||"-")}${s.ket?`<small>${esc(s.ket)}</small>`:""}</td><td class="dcol">${fmtD(s.tgl)}${s.wa?`<small>WA ${fmtDs(s.wa)}</small>`:""}</td><td class="dcol">${sTag(s)}${s.status!=="menunggu"&&s.cara?`<small>${esc(s.cara)}</small>`:""}</td><td class="r">${s.status==="menunggu"&&k?waBtn(k.wa,waSurat(s),`data-waS="${esc(s.id)}"`)+(canW()?` <button class="btn sm" type="button" data-sdone="${esc(s.id)}">Selesai</button>`:""):""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${sFil==="menunggu"?"Tidak ada surat yang menunggu 👍":"Belum ada data."}</p>`}</div>`;
+  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Surat / paket</th><th>Datang</th><th>Status</th><th></th></tr></thead><tbody>${L.slice(0,300).map(s=>{const k=kById(s.klien);return `<tr class="cl" data-s="${esc(s.id)}"><td><b>${s.penting?"⚠ ":""}${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${esc(s.jenis)} · ${esc(s.dari||"-")} · ${fmtDs(s.tgl)}${s.wa?" · WA ✓":""}</small><span class="mx" style="margin-top:3px">${sTag(s)}</span></td><td class="dcol">${esc(s.jenis)} · ${esc(s.dari||"-")}${s.ket?`<small>${esc(s.ket)}</small>`:""}</td><td class="dcol">${fmtD(s.tgl)}${s.wa?`<small>WA ${fmtDs(s.wa)}</small>`:""}</td><td class="dcol">${sTag(s)}${s.status!=="menunggu"&&s.cara?`<small>${esc(s.cara)}</small>`:""}</td><td class="r act">${s.status==="menunggu"&&k?waBtn(k.wa,waSurat(s),`data-waS="${esc(s.id)}"`)+(canW()?` <button class="btn sm" type="button" data-sdone="${esc(s.id)}">Selesai</button>`:""):""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${sFil==="menunggu"?"Tidak ada surat yang menunggu 👍":"Belum ada data."}</p>`}</div>`;
   $("#v-surat").innerHTML=h;
 }
 
@@ -586,7 +589,7 @@ function rRuang(){
     h+=`<div class="card"><h3>${HARI[dt.getUTCDay()]}, ${fmtD(d)}${d===TODAY?" <small>hari ini</small>":""}</h3><div class="daylist">${list.length?list.map(b=>bkRow(b,L)).join(""):`<p class="empty">Belum ada booking.</p>`}</div></div>`;
   }else{
     const rows=[];for(let m=jb;m<jt;m+=60)rows.push(m);
-    h+=`<div class="tw"><div class="cal" style="grid-template-columns:56px repeat(${days.length},minmax(120px,1fr));min-width:780px"><div class="h"></div>${days.map(d=>{const dt=new Date(d+"T00:00:00Z");return `<div class="h${d===TODAY?" today":""}">${HR[dt.getUTCDay()]} ${+d.slice(8)} ${BLN[+d.slice(5,7)-1]}${d===TODAY?" · hari ini":""}</div>`}).join("")}`;
+    h+=`<div class="tw"><div class="cal" style="grid-template-columns:56px repeat(${days.length},minmax(92px,1fr));min-width:640px"><div class="h"></div>${days.map(d=>{const dt=new Date(d+"T00:00:00Z");return `<div class="h${d===TODAY?" today":""}">${HR[dt.getUTCDay()]} ${+d.slice(8)} ${BLN[+d.slice(5,7)-1]}${d===TODAY?" · hari ini":""}</div>`}).join("")}`;
     rows.forEach(m=>{h+=`<div class="tm">${hm(m)}</div>`;days.forEach(d=>{
       const inCell=BK.filter(b=>b.tgl===d&&mins(b.mulai)>=m&&mins(b.mulai)<m+60);
       h+=`<div class="c" data-slot="${d}|${hm(m)}">${inCell.map(b=>{const top=(mins(b.mulai)-m)/60*46+2,ht=Math.max(20,(mins(b.selesai)-mins(b.mulai))/60*46-4),r=ruangOf(b.lokasi,b.ruang);
@@ -609,7 +612,7 @@ function rTagihan(){
   L.sort((a,b)=>tFil==="belum"?(a.jt||a.tgl).localeCompare(b.jt||b.tgl):b.tgl.localeCompare(a.tgl));
   const sum=L.reduce((s,t)=>s+N(t.nominal),0);
   let h=`<div class="bar"><div class="seg">${[["belum","Belum lunas"],["lunas","Lunas"],["semua","Semua"]].map(([k,l])=>`<button type="button" data-tf="${k}" class="${tFil===k?"on":""}">${l}<i>${all.filter(t=>k==="semua"||(k==="belum"?!t.lunas:!!t.lunas)).length}</i></button>`).join("")}</div><b class="num">${rp(sum)}</b><span class="sp"></span><button class="btn primary w-only" type="button" data-new="tagihan">+ Tagihan</button></div>`;
-  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Keterangan</th><th>Jatuh tempo</th><th class="r">Nominal</th><th>Status</th><th></th></tr></thead><tbody>${L.map(t=>{const k=kById(t.klien);return `<tr class="cl" data-t="${esc(t.id)}"><td><b>${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${esc(t.ket||"–")}${t.jt?" · jatuh tempo "+fmtDs(t.jt):""}</small></td><td class="dcol">${esc(t.ket||"–")}${t.auto?` <span class="t a">otomatis</span>`:""}<small>dibuat ${fmtD(t.tgl)}${N(t.bulan)&&!t.lunas&&t.terap!=="ya"?" · lunas → sewa +"+lamaTxt(t.bulan):""}</small></td><td class="dcol">${t.jt?fmtD(t.jt):"–"}</td><td class="r num"><span class="d-only">${N(t.nominal)?rp(t.nominal):`<span class="t w">isi nominal</span>`}</span><b class="mx">${rpS(t.nominal)}</b><span class="mx">${tTag(t)}</span></td><td class="dcol">${tTag(t)}</td><td class="r">${!t.lunas&&canW()?`<button class="btn sm" type="button" data-tlunas="${esc(t.id)}">Tandai lunas</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${tFil==="belum"?"Tidak ada tagihan yang belum lunas 👍":"Belum ada data."}</p>`}</div>
+  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Keterangan</th><th>Jatuh tempo</th><th class="r">Nominal</th><th>Status</th><th></th></tr></thead><tbody>${L.map(t=>{const k=kById(t.klien);return `<tr class="cl" data-t="${esc(t.id)}"><td><b>${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${esc(t.ket||"–")}${t.jt?" · jatuh tempo "+fmtDs(t.jt):""}</small></td><td class="dcol">${esc(t.ket||"–")}${t.auto?` <span class="t a">otomatis</span>`:""}<small>dibuat ${fmtD(t.tgl)}${N(t.bulan)&&!t.lunas&&t.terap!=="ya"?" · lunas → sewa +"+lamaTxt(t.bulan):""}</small></td><td class="dcol">${t.jt?fmtD(t.jt):"–"}</td><td class="r num"><span class="d-only">${N(t.nominal)?rp(t.nominal):`<span class="t w">isi nominal</span>`}</span><b class="mx">${rpS(t.nominal)}</b><span class="mx">${tTag(t)}</span></td><td class="dcol">${tTag(t)}</td><td class="r act">${!t.lunas&&canW()?`<button class="btn sm" type="button" data-tlunas="${esc(t.id)}">Tandai lunas</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${tFil==="belum"?"Tidak ada tagihan yang belum lunas 👍":"Belum ada data."}</p>`}</div>
     <div class="card" style="margin-top:12px;font-size:13px;line-height:1.6"><h3>📝 Catat pembayaran di mana?</h3>
       <div><b>Klien baru</b> (sewa pertama) → catat DP / pelunasan di <b>Prospek</b>. Setelah dibayar, klien otomatis masuk ke sini (status Lengkapi).</div>
       <div><b>Perpanjangan</b> klien lama → di <b>sini</b>: buka klien → <b>Perpanjang</b> (tagihan otomatis dibuat) → setelah dibayar klik <b>Tandai lunas</b> (ubah tanggal lunas kalau bayarnya bukan hari ini).</div>
@@ -622,7 +625,7 @@ let SE=null;
 function rSet(){
   if(!SE)SE=JSON.parse(JSON.stringify(S()));
   const ro=!canW(),dis=ro?" disabled":"";
-  let h=`${ro?`<div class="banner w">Akun ini hanya bisa melihat. Pengaturan diubah oleh akun dengan akses kelola.</div>`:""}<div class="g2"><div class="card"><h3>Lokasi &amp; ruang meeting <small>harga per jam</small></h3>`;
+  let h=`${ro?`<div class="banner w">Akun ini hanya bisa melihat. Pengaturan diubah oleh akun dengan akses kelola.</div>`:""}<div class="g2 setg"><div class="card"><h3>Lokasi &amp; ruang meeting <small>harga per jam</small></h3>`;
   SE.lokasi.forEach((l,i)=>{h+=`<div class="lokbox"><div class="mb" style="padding:0"><label class="f">Nama lokasi<input data-se="lokasi.${i}.n" value="${esc(l.n)}"${dis}></label><label class="f">Kota<input data-se="lokasi.${i}.kota" value="${esc(l.kota||"")}"${dis}></label><label class="f full">Alamat (untuk surat domisili)<textarea data-se="lokasi.${i}.alamat" rows="4"${dis} placeholder="${esc(/aminta/i.test(l.n)?ALAMAT_AMINTA:"Alamat lengkap, satu baris per baris di surat")}">${esc(l.alamat||"")}</textarea></label></div>
     <div class="rgrid"><small class="mu">Ruang</small><small class="mu">Kapasitas</small><small class="mu">Harga / jam (Rp)</small><span></span>
     ${(l.ruang||[]).map((r,j)=>`<input data-se="lokasi.${i}.ruang.${j}.n" value="${esc(r.n)}" aria-label="Nama ruang"${dis}><input type="number" min="0" data-se="lokasi.${i}.ruang.${j}.kap" value="${esc(r.kap||"")}" aria-label="Kapasitas"${dis}><input class="money" inputmode="numeric" data-se="lokasi.${i}.ruang.${j}.harga" value="${esc(mf(r.harga))}" placeholder="belum diisi" aria-label="Harga per jam"${dis}>${ro?"<span></span>":`<button type="button" class="x" data-sedel="lokasi.${i}.ruang.${j}" aria-label="Hapus ruang">×</button>`}`).join("")}</div>
