@@ -502,8 +502,6 @@ function kontrak(token, id, r) {
   try {
     const k = read_('klien').find(x => x.id === id);
     if (!k) throw new Error('Klien tidak ditemukan');
-    const blok = kontrakBlok_(k);
-    if (blok) throw new Error(blok);
     const set = readSet_(), o = { diubah: now_(), oleh: u.name };
     ['npwp', 'jabatan', 'nama', 'email', 'wa'].forEach(f => { if (r[f] !== undefined) o[f] = String(r[f] || '').trim().slice(0, 200); });
     const tgl = isD_(r.tgl) ? r.tgl : (k.mulai || today_());
@@ -520,14 +518,6 @@ function kontrak(token, id, r) {
     const out = read_('klien').find(x => x.id === id); delete out._row;
     return { rec: out, skdLast: set.skd.last, ver: ver_() };
   } finally { lock.releaseLock(); }
-}
-
-// kontrak baru bisa dibuat setelah lunas: tidak ada tagihan sewa yang belum lunas, dan (klien dari Prospek) sudah lunas di Prospek
-function kontrakBlok_(k) {
-  if (!isD_(k.habis)) return 'Isi dulu masa sewa klien ini';
-  if (read_('tagihan').some(t => t.klien === k.id && !t.lunas)) return 'Kontrak bisa dibuat setelah tagihan sewa klien ini lunas';
-  if (k.proId && !/lunas \d{4}-\d{2}-\d{2}/.test(k.proInfo || '')) return 'Kontrak bisa dibuat setelah pembayaran klien ini lunas di Prospek';
-  return '';
 }
 
 // halaman cek keaslian (QR di kontrak) — tanpa login, hanya data ringkas
