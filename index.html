@@ -419,7 +419,11 @@ const S=()=>D.settings;
 const lokOf=id=>S().lokasi.find(l=>l.id===id)||null;
 const lokNm=id=>{const l=lokOf(id);return l?l.n:"–"};
 const ruangOf=(lid,rid)=>{const l=lokOf(lid);return l&&(l.ruang||[]).find(r=>r.id===rid)||null};
-const kById=id=>D.klien.find(k=>k.id===id)||null;
+// cari klien by id cepat (indeks id→posisi, dibangun ulang otomatis kalau data berubah)
+let _kA=null,_kI=null;
+const kById=id=>{if(!D||!id)return null;const A=D.klien;let i;
+  if(_kA===A&&_kI){i=_kI.get(id);const k=i!=null?A[i]:null;if(k&&k.id===id)return k}
+  _kA=A;_kI=new Map();A.forEach((k,j)=>_kI.set(k.id,j));i=_kI.get(id);return i!=null?A[i]:null};
 const kNm=k=>k?(k.perusahaan||k.nama||"(tanpa nama)"):"(klien terhapus)";
 const inLok=k=>!LOK||(k&&k.lokasi===LOK);
 const curLok=()=>LOK||(S().lokasi.find(l=>l.aktif!==false)||S().lokasi[0]||{}).id||"";
@@ -436,7 +440,7 @@ const tOpen=t=>!t.lunas;
 
 /* ---------- tampilan umum ---------- */
 const VT={home:"Dashboard",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang meeting",tagihan:"Tagihan sewa",set:"Pengaturan"};
-function setView(v){if(v==="tagihan"){v="klien";kFil="bayar"}if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
+function setView(v){kLim=150;if(v==="tagihan"){v="klien";kFil="bayar"}if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
   $$("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));render();try{window.scrollTo(0,0)}catch(e){}}
 function themeTxt(){const dark=document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);$$("[data-themetxt]").forEach(e=>e.textContent=dark?"Mode terang":"Mode malam")}
 function normSet(){const s=D.settings;
@@ -583,28 +587,34 @@ const iniOf=t=>{const w=String(t||"?").replace(/^(pt|cv|ud|pd|yayasan)\.?\s+/i,"
 const iniCls=k=>({lewat:"c3",habis:"c2",baru:"c4",berhenti:"c5"})[kState(k)]||"c1";
 function sewaPct(k){if(!k.mulai||!k.habis)return null;const a=new Date(k.mulai+"T00:00:00Z"),b=new Date(k.habis+"T00:00:00Z"),t=new Date(TODAY+"T00:00:00Z");return Math.max(0,Math.min(100,Math.round((t-a)/(b-a||1)*100)))}
 const pbar=k=>{const p=sewaPct(k),st=kState(k);return p==null?"":`<span class="pbar"><i class="${st==="lewat"?"r":st==="habis"?"w":""}" style="width:${p}%"></i></span>`};
+let kLim=150,kQT=0;
 function rKlien(){
   const all=D.klien.filter(inLok),q=norm(kQ);
-  const owe=k=>D.tagihan.filter(t=>t.klien===k.id&&!t.lunas),fk=(k,f)=>f==="semua"?kState(k)!=="berhenti":f==="bayar"?owe(k).length>0:f==="habis"?kState(k)==="habis":kState(k)===f;
+  const OW=new Map();D.tagihan.forEach(t=>{if(!t.lunas){const a=OW.get(t.klien);if(a)a.push(t);else OW.set(t.klien,[t])}});
+  const ST=new Map();all.forEach(k=>ST.set(k.id,kState(k)));const sOf=k=>ST.get(k.id)||kState(k);
+  const owe=k=>OW.get(k.id)||[],fk=(k,f)=>f==="semua"?sOf(k)!=="berhenti":f==="bayar"?owe(k).length>0:f==="habis"?sOf(k)==="habis":sOf(k)===f;
   const cnt=f=>all.filter(k=>fk(k,f)).length;
   let L=all.filter(k=>fk(k,kFil));
   if(q)L=L.filter(k=>norm([k.perusahaan,k.nama,k.wa,k.paket,k.npwp,lokNm(k.lokasi)].join(" ")).includes(q));
   const ord={lewat:0,habis:1,baru:2,aktif:3,berhenti:4};
-  L.sort((a,b)=>ord[kState(a)]-ord[kState(b)]||String(a.habis||"9").localeCompare(String(b.habis||"9"))||kNm(a).localeCompare(kNm(b)));
-  const akt=all.filter(k=>["aktif","habis"].includes(kState(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
+  L.sort((a,b)=>ord[sOf(a)]-ord[sOf(b)]||String(a.habis||"9").localeCompare(String(b.habis||"9"))||kNm(a).localeCompare(kNm(b)));
+  const akt=all.filter(k=>["aktif","habis"].includes(sOf(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
+  if(selK&&kWide()){const i=L.findIndex(k=>k.id===selK);if(i>=kLim)kLim=Math.ceil((i+1)/150)*150}
+  const LV=L.slice(0,kLim);
   const wide=kWide();if(selK&&!kById(selK))selK=null;
   let h=`<div class="lv${wide&&selK?" has-det":""}"><div class="lv-main"><p class="lv-sum">${all.length} klien · ${akt} aktif · ${cnt("habis")} mau habis · ${cnt("lewat")} lewat masa sewa${tg?` · ${rpS(tg)} tagihan belum lunas`:""}</p>
     <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
     ${kFil==="bayar"?`<div class="banner" style="font-weight:500">🧾 Klien dengan tagihan sewa yang belum dibayar (termasuk tagihan perpanjangan otomatis). Buka klien → bagian <b>Tagihan</b> → <b>Tandai lunas</b> setelah dibayar; masa sewa otomatis maju. Pembayaran klien baru tetap dicatat di Prospek.</div>`:""}
     ${kFil==="lewat"&&cnt("lewat")&&canW()?`<div class="banner w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">Klien yang sudah lewat masa sewa dan tidak perpanjang sebaiknya ditandai <b>Berhenti</b> (data &amp; riwayat tetap tersimpan, tidak muncul di pengingat &amp; tagihan otomatis).</span><button class="btn sm" type="button" data-kstopall>Tandai semua ${cnt("lewat")} jadi Berhenti</button></div>`:""}
     <div class="chiprow">${[["semua","Semua"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
-    <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+L.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
+    <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+LV.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
       <div class="c-main"><b>${esc(kNm(k))}</b><small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
       <div class="c-lok">${esc(lokNm(k.lokasi))}<small>${esc(k.paket||"–")}${N(k.harga)?" · "+rpS(N(k.harga)):""}</small></div>
       <div class="c-ms">${k.habis?`<span style="font-size:13px;white-space:nowrap">${esc(fmtYY(k.mulai))} – ${esc(fmtYY(k.habis))}</span><small>${lamaTxt(k.lama)}</small>${pbar(k)}`:`<span class="mu">belum diisi</span>`}</div>
       <div class="c-hb">${k.habis?esc(fmtD(k.habis)):"–"}</div>
       <div class="c-m">${kTag(k)}${owe(k).length?(()=>{const v=owe(k).reduce((a,t)=>a+N(t.nominal),0);return `<small class="owe">${v?rpS(v)+" belum bayar":"tagihan: isi nominal"}</small>`})():""}</div></div>`).join(""):`<div class="lv-empty">${all.length?"Tidak ada klien di filter ini.":"Belum ada klien VO. Klien yang deal di Prospek masuk otomatis; data lama lewat Import Excel."}</div>`}</div>
-    <p class="lv-sum" style="text-align:center;margin-top:10px">${L.length} dari ${all.length} klien</p></div>
+    ${L.length>LV.length?`<div style="text-align:center;margin-top:10px"><button class="btn" type="button" data-kmore>Tampilkan ${Math.min(150,L.length-LV.length)} lagi</button></div>`:""}
+    <p class="lv-sum" style="text-align:center;margin-top:10px">${L.length>LV.length?LV.length+" dari "+L.length+" ditampilkan · ":""}${L.length} dari ${all.length} klien</p></div>
     ${wide&&selK?`<aside class="card lv-det">${kDetHtml(selK,true)}</aside>`:""}</div>`;
   $("#v-klien").innerHTML=h;
 }
@@ -1216,7 +1226,8 @@ document.addEventListener("click",e=>{
   const go=t.closest("[data-go]");if(go){if(go.dataset.kf)kFil=go.dataset.kf;if(go.dataset.go==="surat")sFil="menunggu";if(go.dataset.go==="tagihan")tFil="belum";setView(go.dataset.go);return}
   if(t.closest("a.wa")){const ws=t.closest("[data-waS]");if(ws&&canW())quick("surat",ws.dataset.was,{wa:TODAY},"Ditandai: WA terkirim");return}
   const dp=t.closest("[data-dper]");if(dp){dPer=dp.dataset.dper;ls.set("vo_dper",dPer);if(dPer==="custom"&&!dF){dF=TODAY.slice(0,8)+"01";dT=TODAY}rHome();return}
-  const kf=t.closest("[data-kf]");if(kf){kFil=kf.dataset.kf;rKlien();return}
+  const kf=t.closest("[data-kf]");if(kf){kFil=kf.dataset.kf;kLim=150;rKlien();return}
+  if(t.closest("[data-kmore]")){kLim+=150;rKlien();return}
   const sf=t.closest("[data-sf]");if(sf){sFil=sf.dataset.sf;rSurat();return}
   const tf=t.closest("[data-tf]");if(tf){tFil=tf.dataset.tf;rTagihan();return}
   const rr=t.closest("[data-rr]");if(rr){calRoom=rr.dataset.rr;rRuang();return}
@@ -1249,8 +1260,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const t=e.target;
-  if(t.matches("[data-kq]")){kQ=t.value;const pos=t.selectionStart;rKlien();const n=$("[data-kq]");n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}return}
-  if(t.matches("[data-sq]")){sQ=t.value;const pos=t.selectionStart;rSurat();const n=$("[data-sq]");n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}return}
+  if(t.matches("[data-kq]")){kQ=t.value;kLim=150;clearTimeout(kQT);kQT=setTimeout(()=>{const o=$("[data-kq]"),pos=o?o.selectionStart:0,fo=document.activeElement===o;rKlien();const n=$("[data-kq]");if(fo){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},180);return}
+  if(t.matches("[data-sq]")){sQ=t.value;clearTimeout(kQT);kQT=setTimeout(()=>{const o=$("[data-sq]"),pos=o?o.selectionStart:0,fo=document.activeElement===o;rSurat();const n=$("[data-sq]");if(fo){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},180);return}
   if(t.matches("[data-seck]")){const [o,key]=sePath(t.dataset.seck);o[key]=t.checked;return}
   if(t.matches("[data-se]")){const [o,key]=sePath(t.dataset.se);o[key]=t.classList.contains("money")?mv(t.value):t.type==="number"?N(t.value):t.value;return}
   if(t.closest("#edFrm"))edSync(t.name);
