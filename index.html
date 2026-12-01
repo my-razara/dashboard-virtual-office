@@ -745,17 +745,17 @@ function qrSvg(text){const q=window.qrcode(0,"M");q.addData(text);q.make();retur
 function kontrakHtml(k,o){
   const K=S().kop,T=S().ttd||{},L=lokOf(k.lokasi),P=S().paket.find(p=>norm(p.n)===norm(k.paket))||{};
   const fas=fasOf(P.n?P:{n:k.paket}).split("\n").filter(x=>x.trim());
-  const h=N(k.harga),ppn=k.ppn==="tidak"?0:Math.round(h*.11),qr=qrSvg(cekUrl(k.kode)),url=cekUrl(k.kode);
+  const h=N(k.harga),ppn=k.ppn==="tidak"?0:Math.round(h*.11),pakaiQr=o.qr!==false,qr=pakaiQr?qrSvg(cekUrl(k.kode)):"",url=cekUrl(k.kode);
   const logo=o.logo||new URL("icons/vorent-logo.png",location.href).href;
   const banks=String(K.bank||"").split("\n").filter(x=>x.trim()).map(x=>x.split("|").map(y=>y.trim()));
   const row=(a,b)=>`<tr><th>${a}</th><td colspan="2">${b}</td></tr>`;
   const foot=`<div class="foot"><img src="${esc(logo)}" alt=""><div>${esc(K.singkat||K.nama)} Indonesia, ${esc(K.propinsi||"")}<br>${esc(String(K.alamat||"").split("\n").join(" "))}<br>Telp. ${esc(K.telp||"")} | ${esc(K.email||"")}</div></div>`;
   const ttdImg=T.img?`<img class="ttdimg" src="${T.img}" alt="">`:`<div class="ttdsp"></div>`;
-  const qrBox=`<div class="qr">${qr}<small>Scan untuk cek keaslian<br>${esc(k.kode)}</small></div>`;
+  const qrBox=pakaiQr?`<div class="qr">${qr}<small>Scan untuk cek keaslian<br>${esc(k.kode)}</small></div>`:"";
   const sy=String(S().syarat||SYARAT_DEF).split(/\n-{3,}\n/);
   const syHtml=t=>t.split(/\n{2,}/).map(p=>{const ls=p.split("\n");return ls.map(l=>/^\d+\.\d+\s+[A-Z]/.test(l.trim())?`<h4>${esc(l.trim())}</h4>`:/^Syarat dan Ketentuan/i.test(l.trim())?`<h3>${esc(l.trim())}</h3>`:`<p>${esc(l)}</p>`).join("")}).join("");
   const tgl=o.tgl;
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kontrak VO - ${esc(kNm(k))}</title><style>
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kontrak VO - ${esc(kNm(k))}${pakaiQr?"":" (tanpa QR)"}</title><style>
 @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#e9ebef;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#111;font-size:9.5pt}
 .bar{position:sticky;top:0;background:#111827;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar span{flex:1}.bar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
 .page{width:210mm;height:297mm;margin:10px auto;background:#fff;position:relative;padding:12mm 14mm 34mm;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)}
@@ -808,13 +808,13 @@ table.kv{width:100%;border-collapse:collapse;margin-bottom:3mm}.kv th{text-align
  ${foot}
 </div>
 ${sy.map(t=>`<div class="page sy">${syHtml(t)}<div class="paraf">${esc(K.nama)} | Paraf<span></span></div></div>`).join("")}
-<p style="text-align:center;font-size:11px;color:#666" class="noprint">Link cek keaslian: ${esc(url)}</p>
+${pakaiQr?`<p style="text-align:center;font-size:11px;color:#666" class="noprint">Link cek keaslian: ${esc(url)}</p>`:""}
 </body></html>`;
 }
 async function cetakKontrak(k,o){
   const w=window.open("","_blank");if(!w){toast("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");return}
   w.document.write("<p style='font-family:sans-serif;padding:20px'>Menyiapkan kontrak…</p>");
-  try{await loadQR();try{const b=await (await fetch("icons/vorent-logo.png")).blob();o.logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}catch(_){}
+  try{if(o.qr!==false)await loadQR();try{const b=await (await fetch("icons/vorent-logo.png")).blob();o.logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}catch(_){}
     w.document.open();w.document.write(kontrakHtml(k,o));w.document.close()}catch(e){w.close();toast(e.message)}
 }
 
@@ -968,6 +968,7 @@ function openEd(kind,rec){
       <label class="f">Tanggal mulai ${RQ}<input type="date" name="kMulai" value="${esc(pMulai)}"></label><label class="f">Tanggal berakhir ${RQ}<input type="date" name="kHabis" value="${esc(r.habis||"")}"></label>
       <label class="f">Jangka waktu<input name="jangka" value="${esc(lamaKata(pLama)||"1 Tahun")}" maxlength="40"></label><label class="f">Sistem tagihan<input name="sistem" value="${esc(lamaKata(pLama)||"1 Tahun")}" maxlength="40"></label>
       <label class="f">Tanggal tanda tangan<input type="date" name="tgl" value="${esc(tgl)}"></label>
+      <label class="f full">Versi kontrak<select name="versi"><option value="qr">Dengan QR cek keaslian</option><option value="noqr">Tanpa QR (untuk PKP)</option></select></label>
       <div class="f">Paket &amp; harga<b style="font-weight:650;color:var(--ink)">${esc(r.paket||"–")} · ${N(r.harga)?rp(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))+(r.ppn==="tidak"?"":" (incl. PPN)"):"harga belum diisi"}</b></div>
       ${r.skd?(()=>{const baru=periodeBaru(r);return `<p class="full" style="margin:0">No. surat domisili sekarang: <b>${esc(r.skd)}</b></p><label class="ck full"><input type="checkbox" name="skdBaru"${baru?" checked":""}> Buat nomor surat domisili baru (no. ${esc(skdNext())})</label><p class="hint full" style="margin:-4px 0 0">${baru?"Klien ini sudah diperpanjang sejak kontrak terakhir → otomatis pakai nomor baru. Hilangkan centang kalau hanya mencetak ulang.":"Biarkan tanpa centang kalau hanya mencetak ulang kontrak periode yang sama."}</p>`})():`<p class="full hint" style="margin:0">Nomor surat domisili dibuat otomatis (lanjutan dari nomor terakhir di Pengaturan).</p>`}
       ${!N(r.harga)?`<div class="full banner w" style="margin:0">Harga perpanjangan klien ini belum diisi, jadi harga di kontrak Rp 0. Isi dulu lewat tombol Ubah.</div>`:""}
@@ -1013,7 +1014,7 @@ function openEd(kind,rec){
   if(!ro)h=`<p class="req-note full">Kolom bertanda ${RQ} wajib diisi${REQNOTE[kind]?" · "+REQNOTE[kind]:""}. Kolom lainnya opsional (boleh dikosongkan).</p>`+h;
   h=h.replace(/(<label class="f[^"]*"[^>]*>)([^<]+?)\s*(<span class="rq"[^>]*>\*<\/span>)/g,"$1<span>$2 $3</span>");
   f.innerHTML=h+`<div class="err full" id="edErr" role="alert"></div>`;
-  if(ro)f.querySelectorAll("input:not([name=kMulai]):not([name=kHabis]):not([name=jangka]):not([name=sistem]):not([name=tgl]),select,textarea").forEach(x=>x.disabled=true);
+  if(ro)f.querySelectorAll("input:not([name=kMulai]):not([name=kHabis]):not([name=jangka]):not([name=sistem]):not([name=tgl]),select:not([name=versi]),textarea").forEach(x=>x.disabled=true);
   edSync();const d=$("#edDlg");if(!d.open)d.showModal();
 }
 const fv=n=>{const e=$("#edFrm").elements[n];return e?(e.type==="checkbox"?e.checked:e.value.trim()):undefined};
@@ -1055,7 +1056,7 @@ async function edSubmit(e){
   const btn=$("#edSave");btn.disabled=true;
   try{
     if(k==="kontrak"){
-      const o={mulai:fv("kMulai"),habis:fv("kHabis"),jangka:fv("jangka")||"1 Tahun",sistem:fv("sistem")||fv("jangka")||"1 Tahun",tgl:fv("tgl")||TODAY};
+      const o={mulai:fv("kMulai"),habis:fv("kHabis"),jangka:fv("jangka")||"1 Tahun",sistem:fv("sistem")||fv("jangka")||"1 Tahun",tgl:fv("tgl")||TODAY,qr:fv("versi")!=="noqr"};
       if(!o.mulai||!o.habis)throw new Error("Isi tanggal mulai & berakhir");
       let kk=r;
       if(canW()){const res=await call("kontrak",{id:r.id,rec:{nama:fv("nama"),jabatan:fv("jabatan"),npwp:fv("npwp"),wa:fv("wa"),email:fv("email"),tgl:o.tgl,skdBaru:!!fv("skdBaru")}});
