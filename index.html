@@ -176,6 +176,58 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 @media print{.side,.bnav,.top .tr{display:none!important}.shell{display:block}}
 .rq{color:var(--bad);font-weight:800}
 .req-note{margin:0;font-size:12.5px;color:var(--ink-2);font-weight:500}
+/* daftar klien (gaya Prospek) */
+.lv-sum{margin:0 2px 10px;color:var(--ink-3);font-size:13.5px}
+.lsrch{flex:1;min-width:200px}
+.chiprow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding:1px 0}.chiprow::-webkit-scrollbar{display:none}
+.chp{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.chp i{font-style:normal;color:var(--ink-3);font-weight:600;margin-left:3px}.chp.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chp.on i{color:inherit;opacity:.7}
+.clist{padding:0!important;overflow:hidden}
+.lv-main{min-width:0;container-type:inline-size}
+.cr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.clist>.cr:first-child,.clist>.cr.ch+.cr{border-top:0}
+.cr:hover{background:var(--panel-2)}.cr.sel{background:var(--acc-soft);box-shadow:inset 3px 0 0 var(--acc)}
+.cr>*{min-width:0}
+.cr .c-main b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .c-main small,.cr .c-lok small,.cr .c-ms small{display:block;font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.cr .c-lok,.cr .c-ms,.cr .c-hb,.cr.ch{display:none}
+.cr .c-m{text-align:right}
+.ini{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:13.5px;flex:none}
+.ini.c1{background:var(--ok-soft);color:var(--ok-ink)}.ini.c2{background:var(--warn-soft);color:var(--warn-ink)}.ini.c3{background:var(--bad-soft);color:var(--bad-ink)}.ini.c4{background:var(--blue-soft);color:var(--blue)}.ini.c5{background:var(--panel-2);color:var(--ink-3)}
+.ini.big{width:48px;height:48px;border-radius:15px;font-size:16px}
+.pbar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:5px;max-width:150px}.pbar i{display:block;height:100%;background:var(--acc)}.pbar i.w{background:var(--warn)}.pbar i.r{background:var(--bad)}
+.pbar.big{height:9px;border-radius:5px;max-width:none;margin:8px 0 0}
+.lv-empty{padding:30px 16px;text-align:center;color:var(--ink-3)}
+@container (min-width:640px){
+  .cr{grid-template-columns:38px minmax(140px,1.6fr) minmax(90px,1fr) minmax(120px,1fr) 112px;padding:11px 16px}
+  .cr .c-m{overflow:hidden}
+  .cr.ch{display:grid;padding:10px 16px;background:var(--panel-2);cursor:default;font-size:12px;font-weight:650;color:var(--ink-3)}.cr.ch:hover{background:var(--panel-2)}
+  .cr .c-lok,.cr .c-ms,.cr .c-hb{display:block;font-size:14px}.cr .c-lok{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cr .c-msub{display:none!important}
+  .cr .c-hb{display:none!important}
+}
+@container (min-width:880px){.cr{grid-template-columns:38px minmax(160px,1.6fr) minmax(110px,1fr) minmax(140px,1fr) 110px 120px}.cr .c-hb{display:block!important}}
+.lv-det{padding:20px!important}
+@media (min-width:1200px){.lv.has-det{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}.lv-det{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.dh{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}.dh-t{flex:1;min-width:0}.dh h2{margin:0;font-size:19px;line-height:1.25}.dh p{margin:3px 0 0;color:var(--ink-3);font-size:13.5px}
+.dx{width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:var(--ink-2);font-size:20px;line-height:1;cursor:pointer;flex:none}
+.dpills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.dbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.dst{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink-3)}.dst b{color:var(--ink);font-size:14px;text-align:right}
+.dhint{display:block;color:var(--ink-3);font-size:12px;margin-top:8px}
+.dmoney{display:grid;grid-template-columns:repeat(3,1fr);padding:14px 4px}.dmoney>div{text-align:center;border-right:1px solid var(--line);min-width:0;padding:0 2px}.dmoney>div:last-child{border:0}
+.dmoney small{display:block;font-size:12px;color:var(--ink-3)}.dmoney b{display:block;font-size:14px;letter-spacing:-.02em;white-space:nowrap}.dmoney b.g{color:var(--ok-ink)}.dmoney b.r{color:var(--bad-ink)}
+.dacts{display:grid;gap:8px;margin-bottom:14px}
+.dact{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:var(--ink-2);cursor:pointer;text-decoration:none;min-width:0;font-family:inherit}
+.dact{text-align:center;line-height:1.25}.dact:hover{border-color:var(--acc)}.dact .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:16px}
+.ic.wa{background:var(--ok-soft);color:var(--wa)}.ic.doc{background:var(--blue-soft);color:var(--blue)}.ic.pay{background:var(--warn-soft);color:var(--warn-ink)}.ic.ed{background:var(--panel-2);color:var(--ink-2);border:1px solid var(--line)}
+.dsec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin:4px 4px 8px}
+.dsec small{text-transform:none;letter-spacing:0;font-weight:600;color:var(--acc-ink)}
+.kvbox{padding:4px 16px}.kvr{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}.kvr:first-child{border-top:0}
+.kvr span{color:var(--ink-3)}.kvr b{text-align:right;font-weight:650;min-width:0;overflow-wrap:anywhere}.kvr.cl{cursor:pointer}.kvr.cl span{color:var(--ink)}
+.dempty{margin:0 4px 12px;font-size:13px}
+#detDlg{background:var(--bg)}
+@media (max-width:900px){.lsrch{flex:1 1 100%;order:-1!important}}
 </style>
 </head>
 <body data-v="home">
@@ -444,34 +496,59 @@ function rHome(){
 }
 
 /* ---------- Klien ---------- */
+let selK=null;
+const kWide=()=>matchMedia("(min-width:1200px)").matches&&view==="klien";
+const fmtYY=d=>d?+String(d).slice(8,10)+" "+BLN[+String(d).slice(5,7)-1]+" "+String(d).slice(2,4):"";
+const iniOf=t=>{const w=String(t||"?").replace(/^(pt|cv|ud|pd|yayasan)\.?\s+/i,"").trim().split(/\s+/);return ((w[0]||"?")[0]+((w[1]||"")[0]||"")).toUpperCase()};
+const iniCls=k=>({lewat:"c3",habis:"c2",baru:"c4",berhenti:"c5"})[kState(k)]||"c1";
+function sewaPct(k){if(!k.mulai||!k.habis)return null;const a=new Date(k.mulai+"T00:00:00Z"),b=new Date(k.habis+"T00:00:00Z"),t=new Date(TODAY+"T00:00:00Z");return Math.max(0,Math.min(100,Math.round((t-a)/(b-a||1)*100)))}
+const pbar=k=>{const p=sewaPct(k),st=kState(k);return p==null?"":`<span class="pbar"><i class="${st==="lewat"?"r":st==="habis"?"w":""}" style="width:${p}%"></i></span>`};
 function rKlien(){
   const all=D.klien.filter(inLok),q=norm(kQ);
   const cnt=f=>all.filter(k=>f==="semua"?kState(k)!=="berhenti":f==="habis"?kState(k)==="habis":kState(k)===f).length;
   let L=all.filter(k=>kFil==="semua"?kState(k)!=="berhenti":kFil==="habis"?kState(k)==="habis":kState(k)===kFil);
-  if(q)L=L.filter(k=>norm([k.perusahaan,k.nama,k.wa,k.paket,lokNm(k.lokasi)].join(" ")).includes(q));
+  if(q)L=L.filter(k=>norm([k.perusahaan,k.nama,k.wa,k.paket,k.npwp,lokNm(k.lokasi)].join(" ")).includes(q));
   const ord={lewat:0,habis:1,baru:2,aktif:3,berhenti:4};
   L.sort((a,b)=>ord[kState(a)]-ord[kState(b)]||String(a.habis||"9").localeCompare(String(b.habis||"9"))||kNm(a).localeCompare(kNm(b)));
-  let h=`<div class="bar"><div class="seg">${[["semua","Semua"],["habis","Mau habis"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" data-kf="${k}" class="${kFil===k?"on":""}">${l}<i>${cnt(k)}</i></button>`).join("")}</div>
-    <input class="srch" type="search" placeholder="Cari nama, perusahaan, WA…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><span class="sp"></span><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>`;
-  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Lokasi · paket</th><th>Masa sewa</th><th>Status</th><th></th></tr></thead><tbody>${L.map(k=>`<tr class="cl" data-k="${esc(k.id)}"><td><b>${esc(kNm(k))}</b><small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="mx">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></td><td class="dcol">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}</td><td class="dcol">${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis))+`<small>${lamaTxt(k.lama)}</small>`:`<span class="mu">belum diisi</span>`}</td><td>${kTag(k)}</td><td class="r">${["habis","lewat"].includes(kState(k))?waBtn(k.wa,waPanjang(k)):""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">${all.length?"Tidak ada klien di filter ini.":"Belum ada klien VO. Klien yang deal di Prospek masuk otomatis; data lama lewat Import Excel."}</p>`}</div>`;
+  const akt=all.filter(k=>["aktif","habis"].includes(kState(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
+  const wide=kWide();if(selK&&!kById(selK))selK=null;
+  let h=`<div class="lv${wide&&selK?" has-det":""}"><div class="lv-main"><p class="lv-sum">${all.length} klien · ${akt} aktif · ${cnt("habis")} mau habis · ${cnt("lewat")} lewat masa sewa${tg?` · ${rpS(tg)} tagihan belum lunas`:""}</p>
+    <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
+    <div class="chiprow">${[["semua","Semua"],["habis","Mau habis"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
+    <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+L.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
+      <div class="c-main"><b>${esc(kNm(k))}</b><small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
+      <div class="c-lok">${esc(lokNm(k.lokasi))}<small>${esc(k.paket||"–")}${N(k.harga)?" · "+rpS(N(k.harga)):""}</small></div>
+      <div class="c-ms">${k.habis?`<span style="font-size:13px;white-space:nowrap">${esc(fmtYY(k.mulai))} – ${esc(fmtYY(k.habis))}</span><small>${lamaTxt(k.lama)}</small>${pbar(k)}`:`<span class="mu">belum diisi</span>`}</div>
+      <div class="c-hb">${k.habis?esc(fmtD(k.habis)):"–"}</div>
+      <div class="c-m">${kTag(k)}</div></div>`).join(""):`<div class="lv-empty">${all.length?"Tidak ada klien di filter ini.":"Belum ada klien VO. Klien yang deal di Prospek masuk otomatis; data lama lewat Import Excel."}</div>`}</div>
+    <p class="lv-sum" style="text-align:center;margin-top:10px">${L.length} dari ${all.length} klien</p></div>
+    ${wide&&selK?`<aside class="card lv-det">${kDetHtml(selK,true)}</aside>`:""}</div>`;
   $("#v-klien").innerHTML=h;
 }
-function openKlien(id){
-  const k=kById(id);if(!k)return;const st=kState(k),J=jatahOf(k),ym=TODAY.slice(0,7);
+function kDetHtml(id,panel){
+  const k=kById(id);if(!k)return "";const st=kState(k),J=jatahOf(k),ym=TODAY.slice(0,7),p=sewaPct(k);
   const SU=D.surat.filter(s=>s.klien===id).sort((a,b)=>b.tgl.localeCompare(a.tgl)),BK=D.booking.filter(b=>b.klien===id).sort((a,b)=>(b.tgl+b.mulai).localeCompare(a.tgl+a.mulai)),TG=D.tagihan.filter(t=>t.klien===id).sort((a,b)=>b.tgl.localeCompare(a.tgl));
-  $("#detTtl").textContent=kNm(k);
-  let h=`<div style="margin-bottom:10px">${kTag(k)} ${k.proId?`<span class="t a">dari Prospek</span>`:k.sumber==="import"?`<span class="t a">dari import</span>`:""}</div>
-    <div class="kv"><span>Kontak</span><b>${esc(k.nama||"–")}</b><span>WhatsApp</span><b>${esc(k.wa||"–")}</b>${k.email?`<span>Email</span><b>${esc(k.email)}</b>`:""}
-    <span>Lokasi</span><b>${esc(lokNm(k.lokasi))}</b><span>Paket</span><b>${esc(k.paket||"–")}</b>
-    <span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b><span>Lama</span><b>${lamaTxt(k.lama)}</b><span>Harga perpanjangan</span><b>${N(k.harga)?rp(k.harga)+(k.ppn==="tidak"?" (tanpa PPN)":" + PPN 11% = "+rp(N(k.harga)+Math.round(N(k.harga)*.11))):`<span class="mu">belum diisi</span>`}</b>
-    ${J?`<span>Ruang meeting</span><b>sisa ${jamTxt(Math.max(0,J-usedJam(id,ym)))} dari ${jamTxt(J)} bulan ini</b>`:""}
-    ${k.skd?`<span>No. surat domisili</span><b>${esc(k.skd)}</b>`:""}${k.proInfo?`<span>Info Prospek</span><b>${esc(k.proInfo)}</b>`:""}${k.catatan?`<span>Catatan</span><b>${esc(k.catatan)}</b>`:""}</div>
-    <div class="acts">${canW()?`<button class="btn primary" type="button" data-kedit="${esc(id)}">${st==="baru"?"Lengkapi data sewa":"Ubah"}</button>${k.habis?`<button class="btn" type="button" data-kpj="${esc(id)}">Perpanjang</button>`:""}`:""}${k.habis&&(canW()||k.kode)?`<button class="btn" type="button" data-kkon="${esc(id)}">📄 Kontrak &amp; surat domisili</button>`:""}
-    ${k.habis&&st!=="berhenti"?waBtn(k.wa,waPanjang(k)).replace(">WA<",">WA ingatkan<"):""}</div>`;
-  h+=`<div class="dsec">Surat &amp; paket (${SU.length})</div>${SU.length?`<table class="tb"><tbody>${SU.slice(0,8).map(s=>`<tr class="cl" data-s="${esc(s.id)}"><td>${esc(s.jenis)} · ${esc(s.dari||"-")}<small>${fmtD(s.tgl)}</small></td><td class="r">${sTag(s)}</td></tr>`).join("")}</tbody></table>`:`<p class="mu" style="margin:4px 0">Belum ada.</p>`}
-    <div class="dsec">Ruang meeting (${BK.length})</div>${BK.length?`<table class="tb"><tbody>${BK.slice(0,6).map(b=>`<tr class="cl" data-b="${esc(b.id)}"><td>${fmtD(b.tgl)} · ${esc(b.mulai)}–${esc(b.selesai)}<small>${esc((ruangOf(b.lokasi,b.ruang)||{}).n||"")}</small></td><td class="r">${N(b.biaya)?rp(b.biaya):`<span class="t ok">gratis</span>`}</td></tr>`).join("")}</tbody></table>`:`<p class="mu" style="margin:4px 0">Belum ada.</p>`}
-    <div class="dsec">Tagihan (${TG.length})</div>${TG.length?`<table class="tb"><tbody>${TG.map(t=>`<tr class="cl" data-t="${esc(t.id)}"><td>${esc(t.ket||"Tagihan")}<small>${fmtD(t.tgl)}</small></td><td class="r">${rp(t.nominal)}<br>${tTag(t)}</td></tr>`).join("")}</tbody></table>`:`<p class="mu" style="margin:4px 0">Belum ada.</p>`}`;
-  $("#detBody").innerHTML=h;const d=$("#detDlg");if(!d.open)d.showModal();
+  const h0=N(k.harga),ppn=k.ppn==="tidak"?0:Math.round(h0*.11),open=TG.filter(tOpen).reduce((s,t)=>s+N(t.nominal),0);
+  const act=(ic,cls,label,attr)=>`<button type="button" class="dact" ${attr}><span class="ic ${cls}">${ic}</span>${label}</button>`;
+  const waA=k.wa&&k.habis&&st!=="berhenti"?`<a class="dact" href="${esc(waUrl(k.wa,waPanjang(k)))}" target="_blank" rel="noopener"><span class="ic wa">✆</span>WA ingatkan</a>`:"";
+  const acts=[waA,canW()&&k.habis?act("↻","pay","Perpanjang",`data-kpj="${esc(id)}"`):"",k.habis&&(canW()||k.kode)?act("📄","doc","Kontrak",`data-kkon="${esc(id)}"`):"",canW()?act("✎","ed",st==="baru"?"Lengkapi":"Ubah",`data-kedit="${esc(id)}"`):""].filter(Boolean);
+  const row=(a,b)=>b?`<div class="kvr"><span>${a}</span><b>${b}</b></div>`:"";
+  return `<div class="dh"><span class="ini big ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span><div class="dh-t"><h2>${esc(kNm(k))}</h2><p>${esc([k.nama!==kNm(k)?k.nama:"",k.jabatan].filter(Boolean).join(" · ")||k.wa||"")}</p></div>${panel?`<button class="dx" type="button" data-kclose aria-label="Tutup">×</button>`:""}</div>
+    <div class="dpills">${kTag(k)}<span class="t m">${esc(k.paket||"paket ?")}</span><span class="t m">📍 ${esc(lokNm(k.lokasi))}</span>${k.proId?`<span class="t a">dari Prospek</span>`:k.sumber==="import"?`<span class="t a">dari import</span>`:""}</div>
+    <div class="dbox"><div class="dst"><span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b></div>${p!=null?`<span class="pbar big"><i class="${st==="lewat"?"r":st==="habis"?"w":""}" style="width:${p}%"></i></span>`:""}
+      <small class="dhint">${k.habis?lamaTxt(k.lama)+(st==="lewat"?" · sudah lewat "+(-daysTo(k.habis))+" hari":st==="berhenti"?" · berhenti":" · sisa "+daysTo(k.habis)+" hari"):"Isi tanggal mulai &amp; lama sewa lewat tombol Lengkapi."}</small></div>
+    <div class="dbox dmoney"><div><small>Harga sewa</small><b>${h0?rp(h0):"–"}</b></div><div><small>PPN 11%</small><b>${h0?rp(ppn):"–"}</b></div><div><small>Belum lunas</small><b class="${open?"r":"g"}">${open?rp(open):"–"}</b></div></div>
+    ${acts.length?`<div class="dacts" style="grid-template-columns:repeat(${acts.length},1fr)">${acts.join("")}</div>`:""}
+    <div class="dsec">Info</div><div class="dbox kvbox">${row("Kontak",esc(k.nama||""))}${row("WhatsApp",esc(k.wa||""))}${row("Email",esc(k.email||""))}${row("NPWP",esc(k.npwp||""))}
+      ${J?row("Ruang meeting","sisa "+jamTxt(Math.max(0,J-usedJam(id,ym)))+" dari "+jamTxt(J)+" bulan ini"):""}${row("No. surat domisili",esc(k.skd||""))}${row("Info Prospek",esc(k.proInfo||""))}${row("Catatan",esc(k.catatan||""))}</div>
+    <div class="dsec">Surat &amp; paket <small>${SU.filter(s=>s.status==="menunggu").length} menunggu</small></div>${SU.length?`<div class="dbox kvbox">${SU.slice(0,6).map(s=>`<div class="kvr cl" data-s="${esc(s.id)}"><span>${esc(s.jenis)} · ${esc(s.dari||"-")}<br><small class="mu">${fmtD(s.tgl)}</small></span><b>${sTag(s)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
+    <div class="dsec">Ruang meeting <small>${BK.length} booking</small></div>${BK.length?`<div class="dbox kvbox">${BK.slice(0,5).map(b=>`<div class="kvr cl" data-b="${esc(b.id)}"><span>${fmtD(b.tgl)} · ${esc(b.mulai)}–${esc(b.selesai)}<br><small class="mu">${esc((ruangOf(b.lokasi,b.ruang)||{}).n||"")}</small></span><b>${N(b.biaya)?rp(b.biaya):`<span class="t ok">gratis</span>`}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
+    <div class="dsec">Tagihan <small>${TG.length}</small></div>${TG.length?`<div class="dbox kvbox">${TG.map(t=>`<div class="kvr cl" data-t="${esc(t.id)}"><span>${esc(t.ket||"Tagihan")}<br><small class="mu">${fmtD(t.tgl)}</small></span><b>${rp(t.nominal)}<br>${tTag(t)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}`;
+}
+function openKlien(id){
+  if(!kById(id))return;
+  if(kWide()){selK=selK===id&&!$("#detDlg").open?null:id;if($("#detDlg").open)$("#detDlg").close();rKlien();return}
+  $("#detTtl").textContent="Detail klien";$("#detBody").innerHTML=kDetHtml(id,false);const d=$("#detDlg");if(!d.open)d.showModal();
 }
 
 /* ---------- Surat ---------- */
@@ -1037,6 +1114,7 @@ document.addEventListener("click",e=>{
   const tl=t.closest("[data-tlunas]");if(tl){quick("tagihan",tl.dataset.tlunas,{lunas:TODAY},"Ditandai lunas");return}
   const ke=t.closest("[data-kedit]");if(ke){openEd("klien",kById(ke.dataset.kedit));return}
   const kp=t.closest("[data-kpj]");if(kp){openEd("pj",kById(kp.dataset.kpj));return}
+  if(t.closest("[data-kclose]")){selK=null;rKlien();return}
   const kk=t.closest("[data-kkon]");if(kk){openEd("kontrak",kById(kk.dataset.kkon));return}
   if(t.closest("[data-ttddel]")){SE.ttd.img="";rSet();return}
   if(t.closest("[data-sydef]")){SE.syarat=SYARAT_DEF;rSet();return}
@@ -1074,6 +1152,7 @@ document.addEventListener("change",e=>{
   if(t.closest("#edFrm"))edSync(t.name);
 });
 $("#edFrm").addEventListener("submit",edSubmit);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&selK&&view==="klien"&&!document.querySelector("dialog[open]")){selK=null;rKlien()}if(e.key==="Enter"&&e.target.matches&&e.target.matches(".cr[data-k]"))openKlien(e.target.dataset.k)});
 $("#edDel").addEventListener("click",edDelete);
 $("#impGo").addEventListener("click",impGo);
 $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
