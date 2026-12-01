@@ -608,6 +608,9 @@ function rKlien(){
     ${wide&&selK?`<aside class="card lv-det">${kDetHtml(selK,true)}</aside>`:""}</div>`;
   $("#v-klien").innerHTML=h;
 }
+// tagihan perpanjangan yang belum dibayar (dihapus saat klien berhenti, supaya tidak muncul di "Belum bayar")
+const tgPanjangBuka=id=>D.tagihan.filter(t=>t.klien===id&&!t.lunas&&(t.auto||N(t.bulan)>0)&&t.terap!=="ya");
+async function hapusTgPanjang(list,diam){for(const t of list){try{const r=await call("del",{kind:"tagihan",id:t.id});D.tagihan=D.tagihan.filter(x=>x.id!==t.id);D.ver=r.ver}catch(x){}}if(list.length){sSet(D);if(!diam)render()}}
 function kDetHtml(id,panel){
   const k=kById(id);if(!k)return "";const st=kState(k),J=jatahOf(k),ym=TODAY.slice(0,7),p=sewaPct(k);
   const SU=D.surat.filter(s=>s.klien===id).sort((a,b)=>b.tgl.localeCompare(a.tgl)),BK=D.booking.filter(b=>b.klien===id).sort((a,b)=>(b.tgl+b.mulai).localeCompare(a.tgl+a.mulai)),TG=D.tagihan.filter(t=>t.klien===id).sort((a,b)=>b.tgl.localeCompare(a.tgl));
@@ -1223,8 +1226,10 @@ document.addEventListener("click",e=>{
   const ke=t.closest("[data-kedit]");if(ke){openEd("klien",kById(ke.dataset.kedit));return}
   const kp=t.closest("[data-kpj]");if(kp){openEd("pj",kById(kp.dataset.kpj));return}
   if(t.closest("[data-kclose]")){selK=null;rKlien();return}
-  const ks=t.closest("[data-kstop]");if(ks){const k=kById(ks.dataset.kstop),v=ks.dataset.v;if(!k)return;if(v==="berhenti"&&!confirm(kNm(k)+" ditandai Berhenti (tidak perpanjang)? Data tetap tersimpan dan bisa diaktifkan lagi."))return;quick("klien",k.id,{status:v},v==="berhenti"?"Ditandai berhenti":"Diaktifkan lagi");return}
-  if(t.closest("[data-kstopall]")){const L=D.klien.filter(k=>inLok(k)&&kState(k)==="lewat");if(!L.length||!confirm(L.length+" klien yang sudah lewat masa sewa ditandai Berhenti?\n\n"+L.slice(0,15).map(kNm).join("\n")+(L.length>15?"\n…":"")))return;(async()=>{let n=0;for(const k of L){try{const r=await call("save",{kind:"klien",rec:Object.assign({},k,{status:"berhenti"})});const i=D.klien.findIndex(x=>x.id===k.id);D.klien[i]=r.rec;n++}catch(x){}}sSet(D);toast(n+" klien ditandai berhenti");render()})();return}
+  const ks=t.closest("[data-kstop]");if(ks){const k=kById(ks.dataset.kstop),v=ks.dataset.v;if(!k)return;const tp=tgPanjangBuka(k.id);
+    if(v==="berhenti"&&!confirm(kNm(k)+" ditandai Berhenti (tidak perpanjang)? Data tetap tersimpan dan bisa diaktifkan lagi."+(tp.length?"\n\n"+tp.length+" tagihan perpanjangan yang belum dibayar ikut dihapus.":"")))return;
+    (async()=>{await quick("klien",k.id,{status:v},v==="berhenti"?"Ditandai berhenti":"Diaktifkan lagi");if(v==="berhenti")await hapusTgPanjang(tp)})();return}
+  if(t.closest("[data-kstopall]")){const L=D.klien.filter(k=>inLok(k)&&kState(k)==="lewat");if(!L.length||!confirm(L.length+" klien yang sudah lewat masa sewa ditandai Berhenti?\n\n"+L.slice(0,15).map(kNm).join("\n")+(L.length>15?"\n…":"")))return;(async()=>{let n=0;for(const k of L){try{const tp=tgPanjangBuka(k.id);const r=await call("save",{kind:"klien",rec:Object.assign({},k,{status:"berhenti"})});const i=D.klien.findIndex(x=>x.id===k.id);D.klien[i]=r.rec;n++;await hapusTgPanjang(tp,true)}catch(x){}}sSet(D);toast(n+" klien ditandai berhenti");render()})();return}
   const nt=t.closest("[data-newtg]");if(nt){openEd("tagihan",null);const F=$("#edFrm").elements;F.klien.value=nt.dataset.newtg;return}
   const kk=t.closest("[data-kkon]");if(kk){openEd("kontrak",kById(kk.dataset.kkon));return}
   if(t.closest("[data-ttddel]")){SE.ttd.img="";rSet();return}
