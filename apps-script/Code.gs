@@ -36,11 +36,14 @@ const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
 const WA_PANJANG = 'Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office';
 const WA_SURAT = 'Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏';
-const FAS_DEF = '- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili';
+const FAS_LAMA = '- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili';
+const FAS_DEF = '- Alamat Administrasi Klien\n- Penerimaan Surat Klien\n- Surat Keterangan Domisili';   // Basic
+const FAS_SILVER = FAS_DEF + '\n- Pelayanan Resepsionis\n- Pantry - Coffee & Tea\n- Proyektor\n- 6 Jam Penggunaan Ruang Meeting/Bulan';
+const fasDef_ = n => /silver/i.test(String(n || '')) ? FAS_SILVER : FAS_DEF;
 const DEF_SET = {
   lokasi: [{ id: 'L1', n: 'Plaza Aminta', kota: 'Jakarta Selatan', alamat: '', aktif: true,
     ruang: [{ id: 'R1', n: 'Kecil', kap: 4, harga: 0 }, { id: 'R2', n: 'Sedang', kap: 6, harga: 0 }, { id: 'R3', n: 'Besar', kap: 8, harga: 0 }] }],
-  paket: [{ n: 'Basic', jam: 0, fas: FAS_DEF }, { n: 'Silver', jam: 6, fas: FAS_DEF + '\n- Ruang meeting 6 jam / bulan' }],
+  paket: [{ n: 'Basic', jam: 0, fas: FAS_DEF }, { n: 'Silver', jam: 6, fas: FAS_SILVER }],
   jam: { buka: '08:00', tutup: '18:00' },
   ingat: 30,
   wa: { panjang: WA_PANJANG, surat: WA_SURAT },
@@ -182,7 +185,9 @@ function readSet_() {
       else if (typeof v === typeof o[k]) o[k] = v;
     } catch (e) {}
   });
-  if (o.wa && o.wa.panjang === WA_PANJANG_LAMA) o.wa.panjang = WA_PANJANG;   // template bawaan lama → format baru
+  if (o.wa && o.wa.panjang === WA_PANJANG_LAMA) o.wa.panjang = WA_PANJANG;
+  // fasilitas paket bawaan lama / kosong → daftar fasilitas sesuai paket (Basic / Silver)
+  (o.paket || []).forEach(p => { if (p.fas == null || p.fas === FAS_LAMA || p.fas === FAS_LAMA + '\n- Ruang meeting 6 jam / bulan' || p.fas === '') p.fas = fasDef_(p.n); });   // template bawaan lama → format baru
   return o;
 }
 
@@ -471,7 +476,7 @@ function saveSettings(token, s) {
       id: String(r.id || ('R' + Date.now().toString(36) + i + j)), n: String(r.n).trim().slice(0, 60), kap: Math.max(0, Math.round(Number(r.kap) || 0)), harga: Math.max(0, Math.round(Number(r.harga) || 0)) }))
   }));
   if (!o.lokasi.length) throw new Error('Minimal 1 lokasi');
-  o.paket = (Array.isArray(s.paket) ? s.paket : cur.paket).filter(p => p && String(p.n || '').trim()).map(p => ({ n: String(p.n).trim().slice(0, 40), jam: Math.max(0, Number(p.jam) || 0), fas: String(p.fas == null ? FAS_DEF : p.fas).slice(0, 1000) }));
+  o.paket = (Array.isArray(s.paket) ? s.paket : cur.paket).filter(p => p && String(p.n || '').trim()).map(p => ({ n: String(p.n).trim().slice(0, 40), jam: Math.max(0, Number(p.jam) || 0), fas: String(p.fas == null ? fasDef_(p.n) : p.fas).slice(0, 1000) }));
   if (!o.paket.length) throw new Error('Minimal 1 paket');
   const j = s.jam || cur.jam;
   o.jam = { buka: isT_(j.buka) ? j.buka : '08:00', tutup: isT_(j.tutup) ? j.tutup : '18:00' };

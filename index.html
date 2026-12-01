@@ -631,7 +631,7 @@ function rSet(){
     <div><div class="card" style="margin-bottom:12px"><h3>Paket &amp; jatah ruang meeting gratis</h3><div class="rgrid" style="grid-template-columns:1.3fr 1fr auto"><small class="mu">Paket</small><small class="mu">Jatah gratis (jam / bulan)</small><span></span>
       ${SE.paket.map((p,i)=>`<input data-se="paket.${i}.n" value="${esc(p.n)}" aria-label="Nama paket"${dis}><input type="number" min="0" step="0.5" data-se="paket.${i}.jam" value="${esc(p.jam)}" aria-label="Jatah jam"${dis}>${ro?"<span></span>":`<button type="button" class="x" data-sedel="paket.${i}" aria-label="Hapus paket">×</button>`}`).join("")}</div>
       ${ro?"":`<div class="acts"><button class="btn sm" type="button" data-seadd="paket">+ Paket</button></div>`}
-      ${SE.paket.map((p,i)=>`<label class="f" style="margin-top:10px">Fasilitas paket ${esc(p.n||"")} (untuk kontrak)<textarea data-se="paket.${i}.fas" rows="3"${dis}>${esc(p.fas==null?"- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili":p.fas)}</textarea></label>`).join("")}</div>
+      ${SE.paket.map((p,i)=>`<label class="f" style="margin-top:10px">Fasilitas paket ${esc(p.n||"")} (untuk kontrak)<textarea data-se="paket.${i}.fas" rows="${/silver/i.test(p.n||"")?7:4}"${dis}>${esc(fasOf(p))}</textarea></label>`).join("")}</div>
     <div class="card" style="margin-bottom:12px"><h3>Jam operasional &amp; pengingat</h3><div class="mb" style="padding:0"><label class="f">Jam buka<input type="time" data-se="jam.buka" value="${esc(SE.jam.buka)}"${dis}></label><label class="f">Jam tutup<input type="time" data-se="jam.tutup" value="${esc(SE.jam.tutup)}"${dis}></label>
       <label class="f full">Tampilkan "mau habis" mulai (hari sebelum habis)<input type="number" min="1" max="120" data-se="ingat" value="${esc(SE.ingat)}"${dis}></label>
       <label class="ck full"><input type="checkbox" data-seck="auto.on"${SE.auto.on!==false?" checked":""}${dis}> Buat tagihan perpanjangan otomatis untuk klien yang mau habis</label>
@@ -733,13 +733,18 @@ const skdMaxData=()=>D.klien.reduce((m,k)=>Math.max(m,skdNum(k.skd),...String(k.
 const skdNext=()=>pad5(Math.max(N(S().skd.last),skdMaxData())+1);
 const pad5=n=>String(n).padStart(5,"0");
 const periodeBaru=k=>D.tagihan.some(t=>t.klien===k.id&&t.terap==="ya"&&t.dari&&t.dari>(k.skdTgl||""));
+// fasilitas per paket (bawaan: Basic sedikit, Silver lengkap) — bisa diubah di Pengaturan
+const FAS_LAMA="- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili";
+const FAS_B="- Alamat Administrasi Klien\n- Penerimaan Surat Klien\n- Surat Keterangan Domisili";
+const FAS_S=FAS_B+"\n- Pelayanan Resepsionis\n- Pantry - Coffee & Tea\n- Proyektor\n- 6 Jam Penggunaan Ruang Meeting/Bulan";
+const fasOf=p=>{const f=p&&p.fas;if(f==null||f===""||f===FAS_LAMA||f===FAS_LAMA+"\n- Ruang meeting 6 jam / bulan")return /silver/i.test((p&&p.n)||"")?FAS_S:FAS_B;return String(f)};
 let qrLib=null;
 function loadQR(){if(window.qrcode)return Promise.resolve();if(qrLib)return qrLib;
   qrLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";s.onload=ok;s.onerror=()=>{qrLib=null;no(new Error("Gagal memuat pembuat QR. Cek internet lalu coba lagi."))};document.head.appendChild(s)});return qrLib}
 function qrSvg(text){const q=window.qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
 function kontrakHtml(k,o){
   const K=S().kop,T=S().ttd||{},L=lokOf(k.lokasi),P=S().paket.find(p=>norm(p.n)===norm(k.paket))||{};
-  const fas=String(P.fas==null?"- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili":P.fas).split("\n").filter(x=>x.trim());
+  const fas=fasOf(P.n?P:{n:k.paket}).split("\n").filter(x=>x.trim());
   const h=N(k.harga),ppn=k.ppn==="tidak"?0:Math.round(h*.11),qr=qrSvg(cekUrl(k.kode)),url=cekUrl(k.kode);
   const logo=o.logo||new URL("icons/vorent-logo.png",location.href).href;
   const banks=String(K.bank||"").split("\n").filter(x=>x.trim()).map(x=>x.split("|").map(y=>y.trim()));
