@@ -390,7 +390,16 @@ function render(){
   $$("[data-sync]").forEach(e=>{e.textContent=syncTxt;e.classList.toggle("bad",/gagal|offline/i.test(syncTxt))});
 }
 const waBtn=(w,txt,attr)=>w?`<a class="btn sm wa" href="${esc(waUrl(w,txt))}" target="_blank" rel="noopener" ${attr||""}>WA</a>`:`<span class="mu" style="font-size:12px">no WA kosong</span>`;
-function waPanjang(k){const d=daysTo(k.habis);return fill(S().wa.panjang,{nama:k.nama||k.perusahaan,perusahaan:kNm(k),lokasi:lokNm(k.lokasi),tgl_habis:fmtD(k.habis),sisa:d<0?"sudah lewat "+(-d)+" hari":d===0?"hari ini":d+" hari lagi",paket:k.paket||""})}
+const salam=()=>{const h=new Date(Date.now()+7*3600e3).getUTCHours();return h<11?"Pagi":h<15?"Siang":h<18?"Sore":"Malam"};
+function hargaOf(k){ // harga perpanjangan: dari data klien, kalau kosong pakai tagihan belum lunas terakhir
+  if(N(k.harga))return {j:N(k.harga),p:k.ppn==="tidak"?0:Math.round(N(k.harga)*0.11)};
+  const t=D.tagihan.filter(t=>t.klien===k.id&&!t.lunas).sort((a,b)=>b.tgl.localeCompare(a.tgl))[0];
+  return t?{j:N(t.nominal),p:0,tg:1}:null}
+const WA_PJ_DEF="Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office";
+function waPanjang(k){const d=daysTo(k.habis),h=hargaOf(k);let txt=String(S().wa.panjang||"");if(/^Halo Bapak\/Ibu \{nama\}, masa sewa/.test(txt))txt=WA_PJ_DEF;
+  if(!h||!h.p)txt=txt.split("\n").filter(l=>!/\{ppn\}/.test(l)).join("\n");
+  return fill(txt,{salam:salam(),nama:k.nama||k.perusahaan,perusahaan:kNm(k),lokasi:lokNm(k.lokasi),tgl_habis:fmtD(k.habis),sisa:d<0?"sudah lewat "+(-d)+" hari":d===0?"hari ini":d+" hari lagi",paket:k.paket||"",
+    jumlah:h?fN(h.j):"-",ppn:h?fN(h.p):"0",total:h?fN(h.j+h.p):"-"})}
 function waSurat(s){const k=kById(s.klien)||{};return fill(S().wa.surat,{nama:k.nama||kNm(k),perusahaan:kNm(k),jenis:(s.jenis||"surat").toLowerCase(),pengirim:s.dari||"-",tgl:fmtD(s.tgl),lokasi:lokNm(k.lokasi)})}
 
 /* ---------- Ringkasan ---------- */
@@ -440,7 +449,7 @@ function openKlien(id){
   let h=`<div style="margin-bottom:10px">${kTag(k)} ${k.sumber==="prospek"?`<span class="t a">dari Prospek</span>`:""}</div>
     <div class="kv"><span>Kontak</span><b>${esc(k.nama||"–")}</b><span>WhatsApp</span><b>${esc(k.wa||"–")}</b>${k.email?`<span>Email</span><b>${esc(k.email)}</b>`:""}
     <span>Lokasi</span><b>${esc(lokNm(k.lokasi))}</b><span>Paket</span><b>${esc(k.paket||"–")}</b>
-    <span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b><span>Lama</span><b>${lamaTxt(k.lama)}</b>
+    <span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b><span>Lama</span><b>${lamaTxt(k.lama)}</b><span>Harga perpanjangan</span><b>${N(k.harga)?rp(k.harga)+(k.ppn==="tidak"?" (tanpa PPN)":" + PPN 11% = "+rp(N(k.harga)+Math.round(N(k.harga)*.11))):`<span class="mu">belum diisi</span>`}</b>
     ${J?`<span>Ruang meeting</span><b>sisa ${jamTxt(Math.max(0,J-usedJam(id,ym)))} dari ${jamTxt(J)} bulan ini</b>`:""}
     ${k.proInfo?`<span>Info Prospek</span><b>${esc(k.proInfo)}</b>`:""}${k.catatan?`<span>Catatan</span><b>${esc(k.catatan)}</b>`:""}</div>
     <div class="acts">${canW()?`<button class="btn primary" type="button" data-kedit="${esc(id)}">${st==="baru"?"Lengkapi data sewa":"Ubah"}</button>${k.habis?`<button class="btn" type="button" data-kpj="${esc(id)}">Perpanjang</button>`:""}`:""}
@@ -528,7 +537,7 @@ function rSet(){
       ${ro?"":`<div class="acts"><button class="btn sm" type="button" data-seadd="paket">+ Paket</button></div>`}</div>
     <div class="card" style="margin-bottom:12px"><h3>Jam operasional &amp; pengingat</h3><div class="mb" style="padding:0"><label class="f">Jam buka<input type="time" data-se="jam.buka" value="${esc(SE.jam.buka)}"${dis}></label><label class="f">Jam tutup<input type="time" data-se="jam.tutup" value="${esc(SE.jam.tutup)}"${dis}></label>
       <label class="f full">Tampilkan "mau habis" mulai (hari sebelum habis)<input type="number" min="1" max="120" data-se="ingat" value="${esc(SE.ingat)}"${dis}></label></div></div>
-    <div class="card"><h3>Pesan WhatsApp</h3><div class="mb" style="padding:0;grid-template-columns:1fr"><label class="f">Pengingat perpanjangan<textarea data-se="wa.panjang" rows="4"${dis}>${esc(SE.wa.panjang)}</textarea><span class="hint">Kode: {nama} {perusahaan} {lokasi} {tgl_habis} {sisa} {paket}</span></label>
+    <div class="card"><h3>Pesan WhatsApp</h3><div class="mb" style="padding:0;grid-template-columns:1fr"><label class="f">Pengingat perpanjangan<textarea data-se="wa.panjang" rows="12"${dis}>${esc(SE.wa.panjang)}</textarea><span class="hint">Kode: {salam} {nama} {perusahaan} {lokasi} {tgl_habis} {sisa} {paket} {jumlah} {ppn} {total}. Baris berisi {ppn} otomatis hilang kalau klien tanpa PPN.</span></label>
       <label class="f">Kabar surat / paket datang<textarea data-se="wa.surat" rows="4"${dis}>${esc(SE.wa.surat)}</textarea><span class="hint">Kode: {nama} {perusahaan} {jenis} {pengirim} {tgl} {lokasi}</span></label></div></div></div></div>
     ${ro?"":`<div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-sereset>Batalkan perubahan</button><button class="btn primary" type="button" data-sesave>Simpan pengaturan</button></div>`}`;
   $("#v-set").innerHTML=h;
@@ -557,6 +566,8 @@ function openEd(kind,rec){
       <label class="f">Habis sewa<input type="date" name="habis" value="${esc(r.habis||"")}"><span class="hint">Otomatis dari mulai + lama. Boleh diubah manual.</span></label>
       ${r.id?`<label class="f">Status<select name="status">${opt([["aktif","Aktif"],["berhenti","Berhenti (tidak perpanjang)"]].concat(r.status==="baru"?[["baru","Baru (belum lengkap)"]]:[]),r.status==="baru"&&r.habis?"aktif":r.status)}</select></label>`:""}
       <label class="f full">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label>
+      <label class="f">Harga perpanjangan (Rp)<input class="money" inputmode="numeric" name="harga" value="${esc(mf(r.harga))}" placeholder="mis. 2.000.000"><span class="hint">Sebelum PPN. Dipakai di pesan WA &amp; tagihan perpanjangan.</span></label>
+      <label class="ck" style="align-self:center"><input type="checkbox" name="ppn"${r.ppn==="tidak"?"":" checked"}> Kena PPN 11%</label>
       <label class="f full">Catatan<textarea name="catatan" maxlength="1000">${esc(r.catatan||"")}</textarea></label>
       ${r.proInfo?`<p class="hint full">Dari Prospek: ${esc(r.proInfo)}</p>`:""}`;
   }
@@ -565,7 +576,7 @@ function openEd(kind,rec){
     h=`<p class="full" style="margin:0">Sewa <b>${esc(kNm(r))}</b> sekarang habis <b>${fmtD(r.habis)}</b>. Perpanjangan mulai ${fmtD(dari)}.</p>
       <label class="f">Perpanjang selama${lamaSel("lama",12)}</label><label class="f" id="lamaXL" hidden>Jumlah bulan<input type="number" min="1" max="60" name="lamaX" value="12"></label>
       <label class="f">Habis baru<input name="habisBaru" value="${fmtD(addD(addMo(dari,12),-1))}" readonly></label>
-      <label class="f">Nominal tagihan (Rp)<input class="money" inputmode="numeric" name="nominal" placeholder="0"></label><label class="f">Jatuh tempo<input type="date" name="jt" value="${esc(dari<TODAY?TODAY:dari)}"></label>
+      <label class="f">Nominal tagihan (Rp)<input class="money" inputmode="numeric" name="nominal" placeholder="0" value="${N(r.harga)?esc(mf(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))):""}"><span class="hint">${N(r.harga)?"Harga perpanjangan"+(r.ppn==="tidak"?"":" + PPN 11%"):"Harga perpanjangan klien belum diisi"} (per periode)</span></label><label class="f">Jatuh tempo<input type="date" name="jt" value="${esc(dari<TODAY?TODAY:dari)}"></label>
       <p class="hint full">Tanggal habis langsung maju dan tagihan perpanjangan dibuat (status belum bayar).</p>`;
   }
   if(kind==="surat"){
@@ -646,7 +657,7 @@ async function edSubmit(e){
     }
     let rec={id:r.id||""};
     if(k==="klien"){
-      Object.assign(rec,{perusahaan:fv("perusahaan"),nama:fv("nama"),wa:fv("wa"),email:fv("email"),lokasi:fv("lokasi"),paket:fv("paket"),mulai:fv("mulai"),lama:lamaVal()||"",catatan:fv("catatan")});
+      Object.assign(rec,{perusahaan:fv("perusahaan"),nama:fv("nama"),wa:fv("wa"),email:fv("email"),lokasi:fv("lokasi"),paket:fv("paket"),harga:mv(fv("harga")),ppn:fv("ppn")?"ya":"tidak",mulai:fv("mulai"),lama:lamaVal()||"",catatan:fv("catatan")});
       if(r.id)rec.status=fv("status");
       if(!rec.perusahaan&&!rec.nama)throw new Error("Isi nama perusahaan atau nama kontak");
       if(rec.mulai&&!rec.lama)throw new Error("Pilih lama sewa");

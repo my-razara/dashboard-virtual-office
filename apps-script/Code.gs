@@ -15,7 +15,7 @@ const SH = { klien: 'Klien', surat: 'Surat', booking: 'Booking', tagihan: 'Tagih
 const F = {
   klien: [['id', 'ID'], ['perusahaan', 'Perusahaan'], ['nama', 'Nama Kontak'], ['wa', 'WhatsApp'], ['email', 'Email'],
     ['lokasi', 'Lokasi'], ['paket', 'Paket'], ['mulai', 'Mulai Sewa'], ['lama', 'Lama (bulan)'], ['habis', 'Habis Sewa'],
-    ['status', 'Status'], ['catatan', 'Catatan'], ['sumber', 'Sumber'], ['proId', 'ID Prospek'], ['proInfo', 'Info Prospek'],
+    ['status', 'Status'], ['harga', 'Harga Perpanjangan'], ['ppn', 'PPN 11%'], ['catatan', 'Catatan'], ['sumber', 'Sumber'], ['proId', 'ID Prospek'], ['proInfo', 'Info Prospek'],
     ['dibuat', 'Dibuat'], ['diubah', 'Diubah'], ['oleh', 'Oleh']],
   surat: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal Datang'], ['jenis', 'Jenis'], ['dari', 'Pengirim'], ['ket', 'Keterangan'],
     ['penting', 'Penting'], ['foto', 'Foto'], ['status', 'Status'], ['selesai', 'Tanggal Selesai'], ['cara', 'Diambil / Diteruskan'],
@@ -26,11 +26,12 @@ const F = {
   tagihan: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal'], ['jt', 'Jatuh Tempo'], ['ket', 'Keterangan'], ['bulan', 'Perpanjangan (bulan)'],
     ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh']]
 };
-const NUM = { lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1 };
+const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1 };
 const TXT = { mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
 const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 
-const WA_PANJANG = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
+const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
+const WA_PANJANG = 'Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office';
 const WA_SURAT = 'Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏';
 const DEF_SET = {
   lokasi: [{ id: 'L1', n: 'Plaza Aminta', kota: 'Jakarta Selatan', alamat: '', aktif: true,
@@ -166,6 +167,7 @@ function readSet_() {
       else if (typeof v === typeof o[k]) o[k] = v;
     } catch (e) {}
   });
+  if (o.wa && o.wa.panjang === WA_PANJANG_LAMA) o.wa.panjang = WA_PANJANG;   // template bawaan lama → format baru
   return o;
 }
 
@@ -229,7 +231,7 @@ function sync_(token, force) {
       const t = now_();
       write_('klien', {
         id: uid_(), perusahaan: p.perusahaan || p.nama || '', nama: p.nama || '', wa: p.wa || '', email: p.email || '',
-        lokasi: L.id || '', paket: paket, mulai: '', lama: '', habis: '', status: 'baru', catatan: '', sumber: 'prospek', proId: p.id,
+        lokasi: L.id || '', paket: paket, harga: '', ppn: 'ya', mulai: '', lama: '', habis: '', status: 'baru', catatan: '', sumber: 'prospek', proId: p.id,
         proInfo: [p.layanan, p.paket, p.brand, p.pic ? 'PIC ' + p.pic : '', p.tglLunas ? 'lunas ' + p.tglLunas : (p.tglDp ? 'DP ' + p.tglDp : '')].filter(String).join(' · '),
         dibuat: t, diubah: t, oleh: 'Prospek'
       });
@@ -258,6 +260,8 @@ function clean_(kind, r, set, u) {
     if (o.mulai && !isD_(o.mulai)) throw new Error('Tanggal mulai tidak valid');
     if (o.lama && (o.lama < 1 || o.lama > 120)) throw new Error('Lama sewa 1–120 bulan');
     if (o.status && ['baru', 'aktif', 'berhenti'].indexOf(o.status) < 0) o.status = 'aktif';
+    if (o.ppn !== undefined) o.ppn = o.ppn === 'tidak' ? 'tidak' : 'ya';
+    if (o.harga !== undefined) o.harga = Math.max(0, Math.round(o.harga));
   }
   if (kind === 'surat') {
     if (!o.klien) throw new Error('Pilih klien');
