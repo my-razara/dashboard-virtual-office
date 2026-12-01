@@ -17,7 +17,7 @@ const F = {
   klien: [['id', 'ID'], ['perusahaan', 'Perusahaan'], ['nama', 'Nama Kontak'], ['wa', 'WhatsApp'], ['email', 'Email'],
     ['lokasi', 'Lokasi'], ['paket', 'Paket'], ['mulai', 'Mulai Sewa'], ['lama', 'Lama (bulan)'], ['habis', 'Habis Sewa'],
     ['status', 'Status'], ['harga', 'Harga Perpanjangan'], ['ppn', 'PPN 11%'], ['catatan', 'Catatan'], ['sumber', 'Sumber'], ['proId', 'ID Prospek'], ['proInfo', 'Info Prospek'],
-    ['npwp', 'NPWP'], ['jabatan', 'Jabatan Perwakilan'], ['skd', 'No. Surat Domisili'], ['skdTgl', 'Tanggal Kontrak'], ['kode', 'Kode Cek Keaslian'],
+    ['npwp', 'NPWP'], ['jabatan', 'Jabatan Perwakilan'], ['skd', 'No. Surat Domisili'], ['skdTgl', 'Tanggal Kontrak'], ['skdRiw', 'Riwayat No. Domisili'], ['kode', 'Kode Cek Keaslian'],
     ['dibuat', 'Dibuat'], ['diubah', 'Diubah'], ['oleh', 'Oleh']],
   surat: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal Datang'], ['jenis', 'Jenis'], ['dari', 'Pengirim'], ['ket', 'Keterangan'],
     ['penting', 'Penting'], ['foto', 'Foto'], ['status', 'Status'], ['selesai', 'Tanggal Selesai'], ['cara', 'Diambil / Diteruskan'],
@@ -30,7 +30,7 @@ const F = {
     ['dari', 'Periode Mulai'], ['auto', 'Dibuat Otomatis'], ['terap', 'Sewa Sudah Diperpanjang']]
 };
 const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1 };
-const TXT = { dari: 1, npwp: 1, skd: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
+const TXT = { dari: 1, npwp: 1, skd: 1, skdRiw: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
 const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
@@ -392,7 +392,7 @@ function save(token, kind, rec) {
     if (kind === 'klien') {
       if (!cur) { o.sumber = 'manual'; o.dibuat = now_(); o.proId = ''; o.proInfo = ''; }
       else { delete o.proId; delete o.proInfo; delete o.sumber; delete o.dibuat; }
-      o.kode = cur ? cur.kode : ''; o.skd = cur ? cur.skd : ''; o.skdTgl = cur ? cur.skdTgl : '';
+      o.kode = cur ? cur.kode : ''; o.skd = cur ? cur.skd : ''; o.skdTgl = cur ? cur.skdTgl : ''; o.skdRiw = cur ? cur.skdRiw : '';
       const mulai = o.mulai !== undefined ? o.mulai : (cur && cur.mulai), lama = o.lama !== undefined ? o.lama : (cur && cur.lama);
       // habis sewa ikut hitungan mulai + lama, kecuali diisi manual (rec.habisManual)
       if (rec.habisManual && isD_(rec.habis)) o.habis = rec.habis;
@@ -496,19 +496,30 @@ function saveSettings(token, s) {
 }
 
 // siapkan kontrak: kode cek keaslian (untuk QR) & nomor surat keterangan domisili
+// nomor urut terbesar yang sudah dipakai (termasuk nomor dari data lama hasil import), mis. "01436/07/BSC/VOI/2025" → 1436
+function skdMax_(list) {
+  let m = 0;
+  (list || read_('klien')).forEach(k => [k.skd].concat(String(k.skdRiw || '').split(',')).forEach(x => {
+    const g = String(x || '').trim().match(/^\D*(\d+)/), n = g ? parseInt(g[1], 10) : 0;
+    if (n > m && n < 1e7) m = n;
+  }));
+  return m;
+}
+
 function kontrak(token, id, r) {
   const u = who_(token); writer_(u);
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const k = read_('klien').find(x => x.id === id);
+    const all = read_('klien'), k = all.find(x => x.id === id);
     if (!k) throw new Error('Klien tidak ditemukan');
     const set = readSet_(), o = { diubah: now_(), oleh: u.name };
     ['npwp', 'jabatan', 'nama', 'email', 'wa'].forEach(f => { if (r[f] !== undefined) o[f] = String(r[f] || '').trim().slice(0, 200); });
-    const tgl = isD_(r.tgl) ? r.tgl : (k.mulai || today_());
+    const tgl = isD_(r.tgl) ? r.tgl : (r.skdBaru && k.skd ? today_() : (k.mulai || today_()));
     o.skdTgl = tgl;
     if (!k.kode) o.kode = Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
     if (!k.skd || r.skdBaru) {
-      const no = (Number(set.skd.last) || 0) + 1;
+      const no = Math.max(Number(set.skd.last) || 0, skdMax_(all)) + 1;   // lanjut dari nomor terbesar (setting / data lama)
+      if (k.skd) o.skdRiw = [k.skdRiw, k.skd].filter(String).join(', ').slice(0, 1000);   // nomor periode sebelumnya disimpan
       o.skd = String(set.skd.format || DEF_SET.skd.format).replace('{no}', ('0000' + no).slice(-5)).replace('{bln}', tgl.slice(5, 7)).replace('{thn}', tgl.slice(0, 4));
       set.skd.last = no;
       writeSet_(ss_().getSheetByName(SH.set), set);
@@ -573,6 +584,8 @@ function importKlien(token, rows) {
       list.push(o);
     });
     appendMany_('klien', list);
+    const mx = skdMax_();   // nomor surat domisili dari data lama → nomor baru melanjutkan
+    if (mx > (Number(set.skd.last) || 0)) { set.skd.last = mx; writeSet_(ss_().getSheetByName(SH.set), set); }
     if (list.length || upd) bump_();
     return { masuk: list.length, lengkap: upd, dobel: dup, gagal: bad, ver: ver_() };
   } finally { lock.releaseLock(); }

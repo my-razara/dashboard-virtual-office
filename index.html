@@ -542,7 +542,7 @@ function kDetHtml(id,panel){
     <div class="dbox dmoney"><div><small>Harga sewa</small><b>${h0?rp(h0):"–"}</b></div><div><small>PPN 11%</small><b>${h0?rp(ppn):"–"}</b></div><div><small>Belum lunas</small><b class="${open?"r":"g"}">${open?rp(open):"–"}</b></div></div>
     ${acts.length?`<div class="dacts" style="grid-template-columns:repeat(${acts.length},1fr)">${acts.join("")}</div>`:""}
     <div class="dsec">Info</div><div class="dbox kvbox">${row("Kontak",esc(k.nama||""))}${row("WhatsApp",esc(k.wa||""))}${row("Email",esc(k.email||""))}${row("NPWP",esc(k.npwp||""))}
-      ${J?row("Ruang meeting","sisa "+jamTxt(Math.max(0,J-usedJam(id,ym)))+" dari "+jamTxt(J)+" bulan ini"):""}${row("No. surat domisili",esc(k.skd||""))}${row("Info Prospek",esc(k.proInfo||""))}${row("Catatan",esc(k.catatan||""))}</div>
+      ${J?row("Ruang meeting","sisa "+jamTxt(Math.max(0,J-usedJam(id,ym)))+" dari "+jamTxt(J)+" bulan ini"):""}${row("No. surat domisili",esc(k.skd||""))}${row("No. domisili sebelumnya",esc(k.skdRiw||""))}${row("Info Prospek",esc(k.proInfo||""))}${row("Catatan",esc(k.catatan||""))}</div>
     <div class="dsec">Surat &amp; paket <small>${SU.filter(s=>s.status==="menunggu").length} menunggu</small></div>${SU.length?`<div class="dbox kvbox">${SU.slice(0,6).map(s=>`<div class="kvr cl" data-s="${esc(s.id)}"><span>${esc(s.jenis)} · ${esc(s.dari||"-")}<br><small class="mu">${fmtD(s.tgl)}</small></span><b>${sTag(s)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
     <div class="dsec">Ruang meeting <small>${BK.length} booking</small></div>${BK.length?`<div class="dbox kvbox">${BK.slice(0,5).map(b=>`<div class="kvr cl" data-b="${esc(b.id)}"><span>${fmtD(b.tgl)} · ${esc(b.mulai)}–${esc(b.selesai)}<br><small class="mu">${esc((ruangOf(b.lokasi,b.ruang)||{}).n||"")}</small></span><b>${N(b.biaya)?rp(b.biaya):`<span class="t ok">gratis</span>`}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
     <div class="dsec">Tagihan <small>${TG.length}</small></div>${TG.length?`<div class="dbox kvbox">${TG.map(t=>`<div class="kvr cl" data-t="${esc(t.id)}"><span>${esc(t.ket||"Tagihan")}<br><small class="mu">${fmtD(t.tgl)}</small></span><b>${rp(t.nominal)}<br>${tTag(t)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}`;
@@ -647,7 +647,7 @@ function rSet(){
       <label class="f full">Rekening (satu per baris: Bank | Nomor)<textarea data-se="kop.bank" rows="2"${dis}>${esc(SE.kop.bank)}</textarea></label>
       <label class="f">Penandatangan<input data-se="ttd.nama" value="${esc(SE.ttd.nama)}"${dis}></label><label class="f">Jabatan penandatangan<input data-se="ttd.jabatan" value="${esc(SE.ttd.jabatan)}"${dis}></label>
       <div class="f full">Gambar tanda tangan + cap (PNG, latar transparan)${SE.ttd.img?`<img src="${SE.ttd.img}" alt="Tanda tangan" style="max-height:90px;max-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;margin:4px 0">`:`<span class="hint">Belum ada. Disimpan di spreadsheet (tidak di GitHub).</span>`}${ro?"":`<span style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" accept="image/png,image/jpeg" data-ttdup>${SE.ttd.img?`<button class="btn sm danger" type="button" data-ttddel>Hapus</button>`:""}</span>`}</div>
-      <label class="f">Nomor surat domisili terakhir<input type="number" min="0" data-se="skd.last" value="${esc(SE.skd.last)}"${dis}><span class="hint">Kontrak berikutnya pakai nomor ini + 1</span></label><label class="f">Format nomor<input data-se="skd.format" value="${esc(SE.skd.format)}"${dis}><span class="hint">{no} {bln} {thn} → 01436/07/BSC/VOI/2025</span></label>
+      <label class="f">Nomor surat domisili terakhir<input type="number" min="0" data-se="skd.last" value="${esc(SE.skd.last)}"${dis}><span class="hint">Kontrak berikutnya pakai nomor ${esc(skdNext())}${skdMaxData()>N(SE.skd.last)?" (lanjut dari nomor terbesar di data lama: "+pad5(skdMaxData())+")":""}</span></label><label class="f">Format nomor<input data-se="skd.format" value="${esc(SE.skd.format)}"${dis}><span class="hint">{no} {bln} {thn} → 01436/07/BSC/VOI/2025</span></label>
       <label class="f full">Syarat &amp; ketentuan (kosong = teks bawaan; baris "---" = pindah halaman)<textarea data-se="syarat" rows="6"${dis} placeholder="Memakai teks bawaan Vorent">${esc(SE.syarat||"")}</textarea>${ro?"":`<span><button class="btn sm" type="button" data-sydef>Isi teks bawaan untuk diedit</button></span>`}</label>
     </div></div>
     ${ro?"":`<div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-sereset>Batalkan perubahan</button><button class="btn primary" type="button" data-sesave>Simpan pengaturan</button></div>`}`;
@@ -727,6 +727,12 @@ async function ttdFromFile(f){
   const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Gambar tidak bisa dibaca"));i.src=URL.createObjectURL(f)});
   let w=Math.min(520,img.width),url="";for(let n=0;n<6;n++){const c=document.createElement("canvas");c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext("2d").drawImage(img,0,0,c.width,c.height);url=c.toDataURL("image/png");if(url.length<=44000)break;w=Math.round(w*.8)}
   if(url.length>44000)throw new Error("Gambar terlalu besar, coba yang lebih kecil");return url}
+// nomor urut berikutnya = terbesar dari pengaturan / data lama (hasil import) + 1
+const skdNum=x=>{const g=String(x||"").trim().match(/^\D*(\d+)/);return g?parseInt(g[1],10):0};
+const skdMaxData=()=>D.klien.reduce((m,k)=>Math.max(m,skdNum(k.skd),...String(k.skdRiw||"").split(",").map(skdNum)),0);
+const skdNext=()=>pad5(Math.max(N(S().skd.last),skdMaxData())+1);
+const pad5=n=>String(n).padStart(5,"0");
+const periodeBaru=k=>D.tagihan.some(t=>t.klien===k.id&&t.terap==="ya"&&t.dari&&t.dari>(k.skdTgl||""));
 let qrLib=null;
 function loadQR(){if(window.qrcode)return Promise.resolve();if(qrLib)return qrLib;
   qrLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";s.onload=ok;s.onerror=()=>{qrLib=null;no(new Error("Gagal memuat pembuat QR. Cek internet lalu coba lagi."))};document.head.appendChild(s)});return qrLib}
@@ -946,16 +952,19 @@ function openEd(kind,rec){
       ${r.proInfo?`<p class="hint full">Dari Prospek: ${esc(r.proInfo)}</p>`:""}`;
   }
   if(kind==="kontrak"){
-    const tgl=r.skdTgl||r.mulai||TODAY,P=S().paket.find(p=>norm(p.n)===norm(r.paket));
+    // periode berjalan: kalau sudah diperpanjang, kontrak untuk periode terakhir (mulai = awal perpanjangan terakhir)
+    const pj=D.tagihan.filter(t=>t.klien===r.id&&t.terap==="ya"&&t.dari).sort((a,b)=>b.dari.localeCompare(a.dari))[0],baruP=periodeBaru(r);
+    const pMulai=pj&&pj.dari>(r.mulai||"")?pj.dari:(r.mulai||""),pLama=pj&&pj.dari>(r.mulai||"")?N(pj.bulan):N(r.lama);
+    const tgl=baruP?pMulai:(r.skdTgl||r.mulai||TODAY),P=S().paket.find(p=>norm(p.n)===norm(r.paket));
     h=`<p class="full hint" style="margin:0">Data diambil dari klien ini. Lengkapi yang kosong — tersimpan otomatis ke data klien.</p>
       <label class="f">Nama perwakilan<input name="nama" value="${esc(r.nama||"")}" maxlength="80"></label><label class="f">Jabatan<input name="jabatan" value="${esc(r.jabatan||"Direktur")}" maxlength="80"></label>
       <label class="f">Nomor NPWP<input name="npwp" value="${esc(r.npwp||"")}" maxlength="40"></label><label class="f">Telp / WhatsApp<input name="wa" value="${esc(r.wa||"")}" maxlength="30"></label>
       <label class="f full">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label>
-      <label class="f">Tanggal mulai ${RQ}<input type="date" name="kMulai" value="${esc(r.mulai||"")}"></label><label class="f">Tanggal berakhir ${RQ}<input type="date" name="kHabis" value="${esc(r.habis||"")}"></label>
-      <label class="f">Jangka waktu<input name="jangka" value="${esc(lamaKata(r.lama)||"1 Tahun")}" maxlength="40"></label><label class="f">Sistem tagihan<input name="sistem" value="${esc(lamaKata(r.lama)||"1 Tahun")}" maxlength="40"></label>
+      <label class="f">Tanggal mulai ${RQ}<input type="date" name="kMulai" value="${esc(pMulai)}"></label><label class="f">Tanggal berakhir ${RQ}<input type="date" name="kHabis" value="${esc(r.habis||"")}"></label>
+      <label class="f">Jangka waktu<input name="jangka" value="${esc(lamaKata(pLama)||"1 Tahun")}" maxlength="40"></label><label class="f">Sistem tagihan<input name="sistem" value="${esc(lamaKata(pLama)||"1 Tahun")}" maxlength="40"></label>
       <label class="f">Tanggal tanda tangan<input type="date" name="tgl" value="${esc(tgl)}"></label>
       <div class="f">Paket &amp; harga<b style="font-weight:650;color:var(--ink)">${esc(r.paket||"–")} · ${N(r.harga)?rp(N(r.harga)+(r.ppn==="tidak"?0:Math.round(N(r.harga)*.11)))+(r.ppn==="tidak"?"":" (incl. PPN)"):"harga belum diisi"}</b></div>
-      ${r.skd?`<p class="full" style="margin:0">No. surat domisili: <b>${esc(r.skd)}</b></p><label class="ck full"><input type="checkbox" name="skdBaru"> Buat nomor surat domisili baru (mis. untuk perpanjangan)</label>`:`<p class="full hint" style="margin:0">Nomor surat domisili dibuat otomatis (lanjutan dari nomor terakhir di Pengaturan).</p>`}
+      ${r.skd?(()=>{const baru=periodeBaru(r);return `<p class="full" style="margin:0">No. surat domisili sekarang: <b>${esc(r.skd)}</b></p><label class="ck full"><input type="checkbox" name="skdBaru"${baru?" checked":""}> Buat nomor surat domisili baru (no. ${esc(skdNext())})</label><p class="hint full" style="margin:-4px 0 0">${baru?"Klien ini sudah diperpanjang sejak kontrak terakhir → otomatis pakai nomor baru. Hilangkan centang kalau hanya mencetak ulang.":"Biarkan tanpa centang kalau hanya mencetak ulang kontrak periode yang sama."}</p>`})():`<p class="full hint" style="margin:0">Nomor surat domisili dibuat otomatis (lanjutan dari nomor terakhir di Pengaturan).</p>`}
       ${!N(r.harga)?`<div class="full banner w" style="margin:0">Harga perpanjangan klien ini belum diisi, jadi harga di kontrak Rp 0. Isi dulu lewat tombol Ubah.</div>`:""}
       ${!(S().ttd||{}).img?`<div class="full banner w" id="ttdWarn" style="margin:0">⚠ Gambar tanda tangan + cap belum ada, jadi kontrak tercetak tanpa TTD.${canW()?`<label class="f" style="margin-top:8px">Upload sekarang (sekali saja, dipakai untuk semua kontrak)<input type="file" accept="image/png,image/jpeg" data-ttdquick></label>`:" Minta admin mengupload di Pengaturan."}</div>`:""}`;
   }
