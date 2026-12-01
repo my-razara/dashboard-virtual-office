@@ -159,7 +159,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.k b{font-size:19px}
   .g2{grid-template-columns:1fr}
   .m-only{display:inline-flex}.d-only{display:none!important}
-  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
+  .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
   .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--ink-3);cursor:pointer;position:relative}
   .bnav button svg{width:22px;height:22px}.bnav button.on{color:var(--acc-ink)}
   .bnav .bdg{position:absolute;top:-2px;left:calc(50% + 6px);font-size:10px;padding:0 5px}
@@ -200,6 +200,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .pbar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:5px;max-width:150px}.pbar i{display:block;height:100%;background:var(--acc)}.pbar i.w{background:var(--warn)}.pbar i.r{background:var(--bad)}
 .pbar.big{height:9px;border-radius:5px;max-width:none;margin:8px 0 0}
 .lv-empty{padding:30px 16px;text-align:center;color:var(--ink-3)}
+.cr .c-m .owe{display:block;font-size:11.5px;color:var(--bad-ink);font-weight:700;margin-top:3px;white-space:normal;line-height:1.25}
 @container (min-width:640px){
   .cr{grid-template-columns:38px minmax(140px,1.6fr) minmax(90px,1fr) minmax(120px,1fr) 112px;padding:11px 16px}
   .cr .c-m{overflow:hidden}
@@ -253,7 +254,6 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <button type="button" class="snav" data-view="klien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg>Klien VO<i class="bdg" data-b="klien" hidden></i></button>
     <button type="button" class="snav" data-view="surat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Surat &amp; paket<i class="bdg" data-b="surat" hidden></i></button>
     <button type="button" class="snav" data-view="ruang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ruang meeting</button>
-    <button type="button" class="snav" data-view="tagihan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Tagihan sewa<i class="bdg" data-b="tagihan" hidden></i></button>
     <button type="button" class="snav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Pengaturan</button>
     <span class="sp"></span>
     <button type="button" class="snav" data-act="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span data-themetxt>Mode malam</span></button>
@@ -282,7 +282,6 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <button type="button" data-view="klien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6"/></svg>Klien<i class="bdg" data-b="klien" hidden></i></button>
     <button type="button" data-view="surat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Surat<i class="bdg" data-b="surat" hidden></i></button>
     <button type="button" data-view="ruang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ruang</button>
-    <button type="button" data-view="tagihan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg>Tagihan<i class="bdg" data-b="tagihan" hidden></i></button>
   </nav>
 </div>
 
@@ -305,9 +304,9 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <button type="button" class="it" data-new="surat">✉ Surat / paket datang</button>
     <button type="button" class="it" data-new="booking">▦ Booking ruang meeting</button>
     <button type="button" class="it" data-new="klien">＋ Klien VO baru (manual)</button>
-    <button type="button" class="it" data-new="tagihan">₹ Tagihan sewa</button>
+    <button type="button" class="it" data-new="tagihan">🧾 Tagihan (mis. biaya ruang meeting)</button>
     <button type="button" class="it" data-act="import">⤓ Import klien dari Excel (data lama)</button>
-    <p class="hint" style="margin:8px 12px 0">Pembayaran klien baru dicatat di Prospek. Perpanjangan: buka klien → Perpanjang → Tandai lunas di Tagihan sewa.</p>
+    <p class="hint" style="margin:8px 12px 0">Pembayaran klien baru dicatat di Prospek. Perpanjangan: buka klien → tagihan perpanjangan → Tandai lunas.</p>
   </div>
 </dialog>
 
@@ -426,7 +425,7 @@ const tOpen=t=>!t.lunas;
 
 /* ---------- tampilan umum ---------- */
 const VT={home:"Ringkasan",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang meeting",tagihan:"Tagihan sewa",set:"Pengaturan"};
-function setView(v){if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
+function setView(v){if(v==="tagihan"){v="klien";kFil="bayar"}if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
   $$("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));render();try{window.scrollTo(0,0)}catch(e){}}
 function themeTxt(){const dark=document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);$$("[data-themetxt]").forEach(e=>e.textContent=dark?"Mode terang":"Mode malam")}
 function normSet(){const s=D.settings;
@@ -450,7 +449,7 @@ function badges(){
   const kb=D.klien.filter(k=>inLok(k)&&["lewat","habis","baru"].includes(kState(k))).length;
   const sb=D.surat.filter(s=>s.status==="menunggu"&&inLok(kById(s.klien))).length;
   const tb=D.tagihan.filter(t=>tOpen(t)&&t.jt&&t.jt<TODAY&&inLok(kById(t.klien))).length;
-  [["klien",kb],["surat",sb],["tagihan",tb]].forEach(([k,n])=>$$(`[data-b="${k}"]`).forEach(e=>{e.hidden=!n;e.textContent=n}));
+  [["klien",kb+tb],["surat",sb]].forEach(([k,n])=>$$(`[data-b="${k}"]`).forEach(e=>{e.hidden=!n;e.textContent=n}));
 }
 function render(){
   if(!D)return;badges();
@@ -480,7 +479,7 @@ function rHome(){
   const TG=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))),tTot=TG.reduce((s,t)=>s+N(t.nominal),0),tLate=TG.filter(t=>t.jt&&t.jt<TODAY).length;
   let h="";
   if(D.baru)h+=`<div class="banner">✨ ${D.baru} klien baru masuk otomatis dari Prospek (sudah deal). Lengkapi tanggal mulai &amp; lama sewanya di menu Klien VO.</div>`;
-  if(D.auto)h+=`<div class="banner">🧾 ${D.auto} tagihan perpanjangan dibuat otomatis untuk klien yang mau habis. Cek di menu <a href="#" data-go="tagihan">Tagihan sewa</a>.</div>`;
+  if(D.auto)h+=`<div class="banner">🧾 ${D.auto} tagihan perpanjangan dibuat otomatis untuk klien yang mau habis. Cek di menu <a href="#" data-go="klien" data-kf="bayar">Klien VO → Belum bayar</a>.</div>`;
   if(D.syncErr)h+=`<div class="banner w">Klien dari Prospek belum bisa diambil: ${esc(D.syncErr)}</div>`;
   if(!D.klien.length&&canW())h+=`<div class="banner">Belum ada klien. Klien yang deal di Prospek (Sewa VO / paket termasuk VO) masuk otomatis. Data lama bisa dimasukkan sekaligus lewat <a href="#" data-act="import">Import Excel</a>.</div>`;
   h+=`<div class="kpis">
@@ -488,14 +487,14 @@ function rHome(){
     <div class="card k click" data-go="klien" data-kf="habis"><small>Habis ≤ ${ing} hari</small><b class="num">${habis.length}</b><span style="color:var(--warn-ink)">${h7?h7+" dalam 7 hari":"&nbsp;"}</span></div>
     <div class="card k click" data-go="klien" data-kf="lewat"><small>Sudah lewat masa sewa</small><b class="num">${lewat.length}</b><span style="color:var(--bad-ink)">${lewat.length?"perlu dihubungi":"&nbsp;"}</span></div>
     <div class="card k click" data-go="surat"><small>Surat belum diambil</small><b class="num">${SU.length}</b><span class="mu">${SU.filter(s=>sDays(s)>7).length?SU.filter(s=>sDays(s)>7).length+" lebih dari 7 hari":"&nbsp;"}</span></div>
-    <div class="card k click" data-go="tagihan"><small>Tagihan belum lunas</small><b class="num">${rpS(tTot)}</b><span style="color:var(--bad-ink)">${tLate?tLate+" telat":"&nbsp;"}</span></div></div>`;
+    <div class="card k click" data-go="klien" data-kf="bayar"><small>Tagihan belum lunas</small><b class="num">${rpS(tTot)}</b><span style="color:var(--bad-ink)">${tLate?tLate+" telat":"&nbsp;"}</span></div></div>`;
   const perlu=lewat.concat(habis).sort((a,b)=>a.habis.localeCompare(b.habis)).slice(0,8);
   h+=`<div class="g2"><div class="card"><h3>Perlu diperpanjang <small>${ing} hari ke depan</small></h3>${perlu.length||baru.length?`<div class="tw"><table class="tb"><tbody>${perlu.map(k=>`<tr class="cl" data-k="${esc(k.id)}"><td><b>${esc(kNm(k))}</b><small>${esc([k.nama,lokNm(k.lokasi),k.paket].filter(Boolean).join(" · "))}</small></td><td>${kTag(k)}</td><td class="r">${waBtn(k.wa,waPanjang(k))}</td></tr>`).join("")}
     ${baru.slice(0,4).map(k=>`<tr class="cl" data-k="${esc(k.id)}"><td><b>${esc(kNm(k))}</b><small>${k.proId?"baru dari Prospek":"data sewa belum lengkap"} · ${esc(lokNm(k.lokasi))}</small></td><td>${kTag(k)}</td><td></td></tr>`).join("")}</tbody></table></div>${baru.length>4?`<p class="note">+${baru.length-4} klien baru lainnya perlu dilengkapi.</p>`:""}`:`<p class="empty">Tidak ada yang perlu diperpanjang 👍</p>`}</div>
     <div class="card"><h3>Surat &amp; paket belum diambil <small>${SU.length} item</small></h3>${SU.length?`<div class="tw"><table class="tb"><tbody>${SU.slice(0,6).map(s=>{const k=kById(s.klien),d=sDays(s);return `<tr class="cl" data-s="${esc(s.id)}"><td><b>${s.penting?"⚠ ":""}${esc(kNm(k))}</b><small>${esc([s.jenis,s.dari,fmtDs(s.tgl)].filter(Boolean).join(" · "))}</small></td><td><span class="t ${d>7?"bad":"m"}">${d?d+" hari":"hari ini"}</span></td><td class="r">${k?waBtn(k.wa,waSurat(s),`data-waS="${esc(s.id)}"`):""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">Semua surat sudah diambil / diteruskan 👍</p>`}</div></div>`;
   const L=curLok(),BK=D.booking.filter(b=>b.tgl===TODAY&&(!LOK||b.lokasi===LOK)).sort((a,b)=>a.mulai.localeCompare(b.mulai));
   h+=`<div class="g2"><div class="card"><h3>Ruang meeting hari ini <small>${esc(LOK?lokNm(LOK):"semua lokasi")}</small></h3>${BK.length?`<div class="tw"><table class="tb"><tbody>${BK.map(b=>{const st=mins(b.selesai)<=NOWM?`<span class="t ok">Selesai</span>`:mins(b.mulai)<=NOWM?`<span class="t a">Berlangsung</span>`:`<span class="t m">Terjadwal</span>`;const r=ruangOf(b.lokasi,b.ruang);return `<tr class="cl" data-b="${esc(b.id)}"><td style="width:110px"><b>${esc(b.mulai)}–${esc(b.selesai)}</b></td><td>${esc(b.klien?kNm(kById(b.klien)):b.tamu+" (tamu)")}<small>${esc((r?r.n:"")+(b.orang?" · "+b.orang+" orang":""))}${N(b.biaya)?" · "+rp(b.biaya):""}</small></td><td class="r">${st}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">Belum ada booking hari ini.</p>`}<div class="acts w-only"><button class="btn sm" type="button" data-new="booking">+ Booking ruang</button></div></div>
-    <div class="card"><h3>Tagihan sewa belum lunas <small>${rpS(tTot)}</small></h3>${TG.length?`<div class="tw"><table class="tb"><tbody>${TG.sort((a,b)=>(a.jt||a.tgl).localeCompare(b.jt||b.tgl)).slice(0,6).map(t=>`<tr class="cl" data-t="${esc(t.id)}"><td><b>${esc(kNm(kById(t.klien)))}</b><small>${esc(t.ket||"")}${t.jt?" · jatuh tempo "+fmtDs(t.jt):""}</small></td><td class="r">${rp(t.nominal)}<br>${t.jt&&t.jt<TODAY?`<span class="t bad">telat</span>`:`<span class="t w">belum bayar</span>`}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">Tidak ada tagihan yang belum lunas 👍</p>`}</div></div>`;
+    <div class="card"><h3>Tagihan sewa belum lunas <small>${rpS(tTot)}</small></h3>${TG.length?`<div class="tw"><table class="tb"><tbody>${TG.sort((a,b)=>(a.jt||a.tgl).localeCompare(b.jt||b.tgl)).slice(0,6).map(t=>`<tr class="cl" data-k="${esc(t.klien)}"><td><b>${esc(kNm(kById(t.klien)))}</b><small>${esc(t.ket||"")}${t.jt?" · jatuh tempo "+fmtDs(t.jt):""}</small></td><td class="r">${rp(t.nominal)}<br>${t.jt&&t.jt<TODAY?`<span class="t bad">telat</span>`:`<span class="t w">belum bayar</span>`}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">Tidak ada tagihan yang belum lunas 👍</p>`}</div></div>`;
   $("#v-home").innerHTML=h;
 }
 
@@ -509,8 +508,9 @@ function sewaPct(k){if(!k.mulai||!k.habis)return null;const a=new Date(k.mulai+"
 const pbar=k=>{const p=sewaPct(k),st=kState(k);return p==null?"":`<span class="pbar"><i class="${st==="lewat"?"r":st==="habis"?"w":""}" style="width:${p}%"></i></span>`};
 function rKlien(){
   const all=D.klien.filter(inLok),q=norm(kQ);
-  const cnt=f=>all.filter(k=>f==="semua"?kState(k)!=="berhenti":f==="habis"?kState(k)==="habis":kState(k)===f).length;
-  let L=all.filter(k=>kFil==="semua"?kState(k)!=="berhenti":kFil==="habis"?kState(k)==="habis":kState(k)===kFil);
+  const owe=k=>D.tagihan.filter(t=>t.klien===k.id&&!t.lunas),fk=(k,f)=>f==="semua"?kState(k)!=="berhenti":f==="bayar"?owe(k).length>0:f==="habis"?kState(k)==="habis":kState(k)===f;
+  const cnt=f=>all.filter(k=>fk(k,f)).length;
+  let L=all.filter(k=>fk(k,kFil));
   if(q)L=L.filter(k=>norm([k.perusahaan,k.nama,k.wa,k.paket,k.npwp,lokNm(k.lokasi)].join(" ")).includes(q));
   const ord={lewat:0,habis:1,baru:2,aktif:3,berhenti:4};
   L.sort((a,b)=>ord[kState(a)]-ord[kState(b)]||String(a.habis||"9").localeCompare(String(b.habis||"9"))||kNm(a).localeCompare(kNm(b)));
@@ -518,14 +518,15 @@ function rKlien(){
   const wide=kWide();if(selK&&!kById(selK))selK=null;
   let h=`<div class="lv${wide&&selK?" has-det":""}"><div class="lv-main"><p class="lv-sum">${all.length} klien · ${akt} aktif · ${cnt("habis")} mau habis · ${cnt("lewat")} lewat masa sewa${tg?` · ${rpS(tg)} tagihan belum lunas`:""}</p>
     <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
+    ${kFil==="bayar"?`<div class="banner" style="font-weight:500">🧾 Klien dengan tagihan sewa yang belum dibayar (termasuk tagihan perpanjangan otomatis). Buka klien → bagian <b>Tagihan</b> → <b>Tandai lunas</b> setelah dibayar; masa sewa otomatis maju. Pembayaran klien baru tetap dicatat di Prospek.</div>`:""}
     ${kFil==="lewat"&&cnt("lewat")&&canW()?`<div class="banner w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">Klien yang sudah lewat masa sewa dan tidak perpanjang sebaiknya ditandai <b>Berhenti</b> (data &amp; riwayat tetap tersimpan, tidak muncul di pengingat &amp; tagihan otomatis).</span><button class="btn sm" type="button" data-kstopall>Tandai semua ${cnt("lewat")} jadi Berhenti</button></div>`:""}
-    <div class="chiprow">${[["semua","Semua"],["habis","Mau habis"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
+    <div class="chiprow">${[["semua","Semua"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
     <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+L.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
       <div class="c-main"><b>${esc(kNm(k))}</b><small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
       <div class="c-lok">${esc(lokNm(k.lokasi))}<small>${esc(k.paket||"–")}${N(k.harga)?" · "+rpS(N(k.harga)):""}</small></div>
       <div class="c-ms">${k.habis?`<span style="font-size:13px;white-space:nowrap">${esc(fmtYY(k.mulai))} – ${esc(fmtYY(k.habis))}</span><small>${lamaTxt(k.lama)}</small>${pbar(k)}`:`<span class="mu">belum diisi</span>`}</div>
       <div class="c-hb">${k.habis?esc(fmtD(k.habis)):"–"}</div>
-      <div class="c-m">${kTag(k)}</div></div>`).join(""):`<div class="lv-empty">${all.length?"Tidak ada klien di filter ini.":"Belum ada klien VO. Klien yang deal di Prospek masuk otomatis; data lama lewat Import Excel."}</div>`}</div>
+      <div class="c-m">${kTag(k)}${owe(k).length?(()=>{const v=owe(k).reduce((a,t)=>a+N(t.nominal),0);return `<small class="owe">${v?rpS(v)+" belum bayar":"tagihan: isi nominal"}</small>`})():""}</div></div>`).join(""):`<div class="lv-empty">${all.length?"Tidak ada klien di filter ini.":"Belum ada klien VO. Klien yang deal di Prospek masuk otomatis; data lama lewat Import Excel."}</div>`}</div>
     <p class="lv-sum" style="text-align:center;margin-top:10px">${L.length} dari ${all.length} klien</p></div>
     ${wide&&selK?`<aside class="card lv-det">${kDetHtml(selK,true)}</aside>`:""}</div>`;
   $("#v-klien").innerHTML=h;
@@ -543,12 +544,13 @@ function kDetHtml(id,panel){
     <div class="dbox"><div class="dst"><span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b></div>${p!=null?`<span class="pbar big"><i class="${st==="lewat"?"r":st==="habis"?"w":""}" style="width:${p}%"></i></span>`:""}
       <small class="dhint">${k.habis?lamaTxt(k.lama)+(st==="lewat"?" · sudah lewat "+(-daysTo(k.habis))+" hari":st==="berhenti"?" · berhenti":" · sisa "+daysTo(k.habis)+" hari"):"Isi tanggal mulai &amp; lama sewa lewat tombol Lengkapi."}</small></div>
     <div class="dbox dmoney"><div><small>Harga sewa</small><b>${h0?rp(h0):"–"}</b></div><div><small>PPN 11%</small><b>${h0?rp(ppn):"–"}</b></div><div><small>Belum lunas</small><b class="${open?"r":"g"}">${open?rp(open):"–"}</b></div></div>
-    ${acts.length?`<div class="dacts" style="grid-template-columns:repeat(${acts.length},1fr)">${acts.join("")}</div>`:""}
+    ${acts.length?`<div class="dacts" style="grid-template-columns:repeat(${Math.min(acts.length,acts.length>4?3:4)},1fr)">${acts.join("")}</div>`:""}
     <div class="dsec">Info</div><div class="dbox kvbox">${row("Kontak",esc(k.nama||""))}${row("WhatsApp",esc(k.wa||""))}${row("Email",esc(k.email||""))}${row("NPWP",esc(k.npwp||""))}
       ${J?row("Ruang meeting","sisa "+jamTxt(Math.max(0,J-usedJam(id,ym)))+" dari "+jamTxt(J)+" bulan ini"):""}${row("No. surat domisili",esc(k.skd||""))}${row("No. domisili sebelumnya",esc(k.skdRiw||""))}${row("Info Prospek",esc(k.proInfo||""))}${row("Catatan",esc(k.catatan||""))}</div>
     <div class="dsec">Surat &amp; paket <small>${SU.filter(s=>s.status==="menunggu").length} menunggu</small></div>${SU.length?`<div class="dbox kvbox">${SU.slice(0,6).map(s=>`<div class="kvr cl" data-s="${esc(s.id)}"><span>${esc(s.jenis)} · ${esc(s.dari||"-")}<br><small class="mu">${fmtD(s.tgl)}</small></span><b>${sTag(s)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
     <div class="dsec">Ruang meeting <small>${BK.length} booking</small></div>${BK.length?`<div class="dbox kvbox">${BK.slice(0,5).map(b=>`<div class="kvr cl" data-b="${esc(b.id)}"><span>${fmtD(b.tgl)} · ${esc(b.mulai)}–${esc(b.selesai)}<br><small class="mu">${esc((ruangOf(b.lokasi,b.ruang)||{}).n||"")}</small></span><b>${N(b.biaya)?rp(b.biaya):`<span class="t ok">gratis</span>`}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
-    <div class="dsec">Tagihan <small>${TG.length}</small></div>${TG.length?`<div class="dbox kvbox">${TG.map(t=>`<div class="kvr cl" data-t="${esc(t.id)}"><span>${esc(t.ket||"Tagihan")}<br><small class="mu">${fmtD(t.tgl)}</small></span><b>${rp(t.nominal)}<br>${tTag(t)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}`;
+    <div class="dsec">Tagihan &amp; pembayaran <small>${open?"belum lunas "+rpS(open):TG.length?"semua lunas":""}</small></div>${TG.length?`<div class="dbox kvbox">${TG.map(t=>`<div class="kvr"><span class="cl" data-t="${esc(t.id)}" style="cursor:pointer">${esc(t.ket||"Tagihan")}${t.auto?` <span class="t a">otomatis</span>`:""}<br><small class="mu">${t.lunas?"lunas "+fmtD(t.lunas):t.jt?"jatuh tempo "+fmtD(t.jt):fmtD(t.tgl)}</small></span><b>${N(t.nominal)?rp(t.nominal):`<span class="t w">isi nominal</span>`}<br>${!t.lunas&&canW()?`<button class="btn sm" type="button" data-tlunas="${esc(t.id)}" style="margin-top:4px">Tandai lunas</button>`:tTag(t)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada tagihan.</p>`}
+    ${canW()?`<button class="btn sm" type="button" data-newtg="${esc(id)}" style="margin:0 4px 12px">＋ Tagihan lain (mis. biaya ruang meeting)</button>`:""}`;
 }
 function openKlien(id){
   if(!kById(id))return;
@@ -1145,6 +1147,7 @@ document.addEventListener("click",e=>{
   if(t.closest("[data-kclose]")){selK=null;rKlien();return}
   const ks=t.closest("[data-kstop]");if(ks){const k=kById(ks.dataset.kstop),v=ks.dataset.v;if(!k)return;if(v==="berhenti"&&!confirm(kNm(k)+" ditandai Berhenti (tidak perpanjang)? Data tetap tersimpan dan bisa diaktifkan lagi."))return;quick("klien",k.id,{status:v},v==="berhenti"?"Ditandai berhenti":"Diaktifkan lagi");return}
   if(t.closest("[data-kstopall]")){const L=D.klien.filter(k=>inLok(k)&&kState(k)==="lewat");if(!L.length||!confirm(L.length+" klien yang sudah lewat masa sewa ditandai Berhenti?\n\n"+L.slice(0,15).map(kNm).join("\n")+(L.length>15?"\n…":"")))return;(async()=>{let n=0;for(const k of L){try{const r=await call("save",{kind:"klien",rec:Object.assign({},k,{status:"berhenti"})});const i=D.klien.findIndex(x=>x.id===k.id);D.klien[i]=r.rec;n++}catch(x){}}sSet(D);toast(n+" klien ditandai berhenti");render()})();return}
+  const nt=t.closest("[data-newtg]");if(nt){openEd("tagihan",null);const F=$("#edFrm").elements;F.klien.value=nt.dataset.newtg;return}
   const kk=t.closest("[data-kkon]");if(kk){openEd("kontrak",kById(kk.dataset.kkon));return}
   if(t.closest("[data-ttddel]")){SE.ttd.img="";rSet();return}
   if(t.closest("[data-sydef]")){SE.syarat=SYARAT_DEF;rSet();return}
