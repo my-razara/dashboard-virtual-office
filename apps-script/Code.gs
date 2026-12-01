@@ -26,10 +26,11 @@ const F = {
     ['klien', 'ID Klien'], ['tamu', 'Nama Tamu'], ['waTamu', 'WA Tamu'], ['orang', 'Jumlah Orang'], ['jamGratis', 'Jam Gratis'],
     ['biaya', 'Biaya'], ['bayar', 'Pembayaran'], ['ket', 'Keterangan'], ['oleh', 'Dicatat Oleh']],
   tagihan: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal'], ['jt', 'Jatuh Tempo'], ['ket', 'Keterangan'], ['bulan', 'Perpanjangan (bulan)'],
-    ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh']]
+    ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh'],
+    ['dari', 'Periode Mulai'], ['auto', 'Dibuat Otomatis'], ['terap', 'Sewa Sudah Diperpanjang']]
 };
 const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1 };
-const TXT = { npwp: 1, skd: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
+const TXT = { dari: 1, npwp: 1, skd: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
 const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
@@ -49,7 +50,8 @@ const DEF_SET = {
     bank: 'BCA | 217-047-1469\nMandiri | 101-00-1185282-7', bankNama: 'PT Vorent Office Indonesia' },
   ttd: { nama: 'Heru Prabowo', jabatan: 'Direktur Utama', img: '' },
   skd: { last: 0, format: '{no}/{bln}/BSC/VOI/{thn}' },
-  syarat: ''
+  syarat: '',
+  auto: { on: true, bulan: 12 }
 };
 
 function doGet() { return ContentService.createTextOutput('Virtual Office API aktif'); }
@@ -261,12 +263,59 @@ function sync_(token, force) {
   } finally { lock.releaseLock(); }
 }
 
+/* ---------------- tagihan perpanjangan otomatis ---------------- */
+// klien yang masa sewanya mau habis (≤ "ingat" hari) atau baru lewat ≤ 30 hari dibuatkan tagihan perpanjangan,
+// sekali per periode. Saat tagihan itu ditandai lunas, masa sewa otomatis maju.
+function autoTagih_(force) {
+  const set = readSet_(), au = set.auto || {};
+  if (au.on === false) return 0;
+  const c = CacheService.getScriptCache();
+  if (!force && c.get('AUTOT')) return 0;
+  c.put('AUTOT', '1', 600);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const t = today_(), ingat = Number(set.ingat) || 30, n = Math.round(Number(au.bulan) || 12);
+    const ada = {}, buka = {};
+    read_('tagihan').forEach(x => { if (x.dari) ada[x.klien + '|' + x.dari] = 1; if (!x.lunas && (Number(x.bulan) > 0 || /perpanjang/i.test(x.ket))) buka[x.klien] = 1; });
+    const list = [];
+    read_('klien').forEach(k => {
+      if (k.status === 'berhenti' || !isD_(k.habis)) return;
+      const sisa = Math.round((new Date(k.habis + 'T00:00:00Z') - new Date(t + 'T00:00:00Z')) / 864e5);
+      if (sisa > ingat || sisa < -30) return;
+      const dari = addDays_(k.habis, 1);
+      if (ada[k.id + '|' + dari] || buka[k.id]) return;   // sudah ada tagihan periode ini / tagihan perpanjangan yang belum lunas
+      const h = Number(k.harga) || 0, total = h ? h + (k.ppn === 'tidak' ? 0 : Math.round(h * 0.11)) : 0;
+      const sampai = addDays_(addMonths_(dari, n), -1), lbl = n % 12 === 0 ? (n / 12) + ' tahun' : n + ' bulan';
+      list.push({ id: uid_(), klien: k.id, tgl: t, jt: k.habis, ket: 'Perpanjangan ' + lbl + ' (' + dari + ' s.d. ' + sampai + ')' + (h ? '' : ' — harga belum diisi'),
+        bulan: n, nominal: total, lunas: '', oleh: 'Otomatis', dari: dari, auto: 'ya', terap: '' });
+    });
+    appendMany_('tagihan', list);
+    if (list.length) bump_();
+    return list.length;
+  } finally { lock.releaseLock(); }
+}
+
+// tagihan perpanjangan yang baru lunas → majukan masa sewa klien (sekali saja)
+function terapLunas_(o, cur, u) {
+  if (!o.lunas || (cur && cur.lunas) || !(Number(o.bulan) > 0) || o.terap === 'ya' || !o.klien) return '';
+  const k = read_('klien').find(x => x.id === o.klien);
+  if (!k || !isD_(k.habis)) return '';
+  const dari = addDays_(k.habis, 1);
+  if (o.dari && o.dari !== dari) return '';
+  const n = Math.round(Number(o.bulan)), habis = addDays_(addMonths_(dari, n), -1);
+  write_('klien', { habis: habis, lama: (Number(k.lama) || 0) + n, status: 'aktif', diubah: now_(), oleh: u.name }, k._row);
+  o.terap = 'ya'; o.dari = dari;
+  return habis;
+}
+
 /* ---------------- API ---------------- */
 function getAll(token, force) {
   const u = who_(token);
   let baru = 0, syncErr = '';
   try { baru = sync_(token, !!force); } catch (e) { if (e.message === 'AUTH' || e.message === 'NOVO') throw e; syncErr = e.message; }
-  const out = { user: u, settings: readSet_(), ver: ver_(), baru: baru, syncErr: syncErr };
+  let auto = 0;
+  try { auto = autoTagih_(!!force); } catch (e) {}
+  const out = { user: u, settings: readSet_(), ver: ver_(), baru: baru, syncErr: syncErr, auto: auto };
   KIND.forEach(k => { out[k] = read_(k).map(o => { delete o._row; return o; }); });
   return out;
 }
@@ -355,10 +404,12 @@ function save(token, kind, rec) {
       hitungBooking_(o, all, set);
       if (rec.biayaManual && rec.biaya !== '' && rec.biaya != null) o.biaya = Math.max(0, Number(rec.biaya) || 0);
     }
+    let panjang = '';
+    if (kind === 'tagihan') { if (cur) { o.auto = cur.auto; if (cur.terap === 'ya') o.terap = 'ya'; } else { o.auto = ''; if (o.terap !== 'ya') o.terap = ''; } panjang = terapLunas_(o, cur, u); }
     write_(kind, o, cur ? cur._row : null);
     bump_();
     const out = read_(kind).find(x => x.id === o.id); delete out._row;
-    return { rec: out, ver: ver_() };
+    return { rec: out, ver: ver_(), panjang: panjang };
   } finally { lock.releaseLock(); }
 }
 
@@ -393,8 +444,10 @@ function perpanjang(token, id, bulan, nominal, jt, ket) {
     const dari = addDays_(k.habis, 1), habis = addDays_(addMonths_(dari, n), -1);
     write_('klien', { habis: habis, lama: (Number(k.lama) || 0) + n, status: 'aktif', diubah: now_(), oleh: u.name }, k._row);
     const lbl = n % 12 === 0 ? (n / 12) + ' tahun' : n + ' bulan';
-    write_('tagihan', { id: uid_(), klien: id, tgl: today_(), jt: isD_(jt) ? jt : dari, ket: String(ket || ('Perpanjangan ' + lbl + ' (' + dari + ' s.d. ' + habis + ')')).slice(0, 300),
-      bulan: n, nominal: Math.max(0, Number(nominal) || 0), lunas: '', oleh: u.name });
+    const tg = { klien: id, jt: isD_(jt) ? jt : dari, ket: String(ket || ('Perpanjangan ' + lbl + ' (' + dari + ' s.d. ' + habis + ')')).slice(0, 300), bulan: n, dari: dari, terap: 'ya', oleh: u.name };
+    const ex = read_('tagihan').find(x => x.klien === id && x.dari === dari && x.terap !== 'ya');
+    if (ex) { if (Number(nominal) > 0) tg.nominal = Number(nominal); write_('tagihan', tg, ex._row); }   // pakai tagihan otomatis yang sudah ada
+    else write_('tagihan', Object.assign(tg, { id: uid_(), tgl: today_(), nominal: Math.max(0, Number(nominal) || 0), lunas: '', auto: '' }));
     bump_();
     return { habis: habis, ver: ver_() };
   } finally { lock.releaseLock(); }
@@ -429,6 +482,8 @@ function saveSettings(token, s) {
   const sk = Object.assign({}, cur.skd, s.skd || {});
   o.skd = { last: Math.max(0, Math.round(Number(sk.last) || 0)), format: String(sk.format || DEF_SET.skd.format).slice(0, 80) };
   o.syarat = String(s.syarat == null ? cur.syarat : s.syarat).slice(0, 45000);
+  const au = Object.assign({}, cur.auto, s.auto || {});
+  o.auto = { on: au.on !== false, bulan: Math.min(60, Math.max(1, Math.round(Number(au.bulan) || 12))) };
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try { writeSet_(ss_().getSheetByName(SH.set), o); bump_(); } finally { lock.releaseLock(); }
   return { settings: readSet_(), ver: ver_() };
