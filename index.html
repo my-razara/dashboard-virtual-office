@@ -553,7 +553,7 @@ function normSet(){const s=D.settings;
   s.kop=Object.assign({nama:"PT. Vorent Office Indonesia",singkat:"Vorent Office",propinsi:"Jakarta Selatan",situs:"www.vorentoffice.co.id",alamat:"Plaza Aminta Lantai 5/504\nJl TB Simatupang Kav.10 - Pondok Pinang\nKebayoran Lama - Jakarta Selatan 12310",email:"vorentoffice@gmail.com",telp:"021-7511922",kota:"Jakarta",bank:"BCA | 217-047-1469\nMandiri | 101-00-1185282-7",bankNama:"PT Vorent Office Indonesia"},s.kop||{});
   s.ttd=Object.assign({nama:"Heru Prabowo",jabatan:"Direktur Utama",img:""},s.ttd||{});s.skd=Object.assign({last:0,format:"{no}/{bln}/BSC/VOI/{thn}"},s.skd||{});if(s.syarat==null)s.syarat="";s.auto=Object.assign({on:true,bulan:12},s.auto||{})
   // pesan WA surat datang: format baru (kalau masih pakai teks bawaan lama / kosong, otomatis diganti)
-  s.wa=s.wa||{};if(!s.wa.surat||s.wa.surat==="Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏")s.wa.surat="Halo {perusahaan}, mau info ada {jenis} masuk ke alamat Virtual Office ya, dari {pengirim}\nSilahkan dipickup segera..\nTerimakasih 🙏"}
+  s.wa=s.wa||{};if(!s.wa.kontrak)s.wa.kontrak="Halo {perusahaan}, berikut kami kirimkan kontrak sewa Virtual Office beserta Surat Keterangan Domisili. Mohon dicek ya.\nTerimakasih 🙏";if(!s.wa.surat||s.wa.surat==="Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏")s.wa.surat="Halo {perusahaan}, mau info ada {jenis} masuk ke alamat Virtual Office ya, dari {pengirim}\nSilahkan dipickup segera..\nTerimakasih 🙏"}
 function applyUser(){normSet();
   const u=D.user,ini=(u.name||"?").trim().charAt(0).toUpperCase();
   $$("[data-ini]").forEach(e=>e.textContent=ini);$$("[data-uname]").forEach(e=>e.textContent=u.name);
@@ -862,6 +862,7 @@ function rSet(){
       <label class="ck full"><input type="checkbox" data-seck="auto.on"${SE.auto.on!==false?" checked":""}${dis}> Buat tagihan perpanjangan otomatis untuk klien yang mau habis</label>
       <label class="f full">Lama perpanjangan bawaan di tagihan otomatis<select data-se="auto.bulan"${dis}>${opt(LAMA,N(SE.auto.bulan)||12)}</select><span class="hint">Nominal = harga perpanjangan klien + PPN. Saat tagihan ditandai lunas, masa sewa otomatis maju. Klien yang tidak perpanjang: ubah jadi Berhenti.</span></label></div></div>
     <div class="card"><h3>Pesan WhatsApp</h3><div class="mb" style="padding:0;grid-template-columns:1fr"><label class="f">Pengingat perpanjangan<textarea data-se="wa.panjang" rows="12"${dis}>${esc(SE.wa.panjang)}</textarea><span class="hint">Kode: {salam} {nama} {perusahaan} {lokasi} {tgl_habis} {sisa} {paket} {jumlah} {ppn} {total}. Baris berisi {ppn} otomatis hilang kalau klien tanpa PPN.</span></label>
+      <label class="f">Kirim kontrak<textarea data-se="wa.kontrak" rows="3"${dis}>${esc(SE.wa.kontrak||"")}</textarea><span class="hint">Kode: {nama} {perusahaan} {paket} {mulai} {habis} {lokasi} · file/link PDF ikut otomatis</span></label>
       <label class="f">Kabar surat / paket datang<textarea data-se="wa.surat" rows="4"${dis}>${esc(SE.wa.surat)}</textarea><span class="hint">Kode: {nama} {perusahaan} {jenis} {pengirim} {tgl} {lokasi} {foto} · link foto otomatis ditambah di akhir kalau ada foto</span></label></div></div></div></div>
     <div class="card" style="margin-bottom:12px"><h3>Kontrak &amp; surat keterangan domisili</h3><div class="mb" style="padding:0">
       <label class="f">Nama perusahaan<input data-se="kop.nama" value="${esc(SE.kop.nama)}"${dis}></label><label class="f">Nama singkat<input data-se="kop.singkat" value="${esc(SE.kop.singkat)}"${dis}></label>
@@ -985,7 +986,14 @@ function kontrakHtml(k,o){
   const tgl=o.tgl;
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kontrak VO - ${esc(kNm(k))}${pakaiQr?"":" (tanpa QR)"}</title><style>
 @page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#e9ebef;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#111;font-size:9.5pt}
-.bar{position:sticky;top:0;background:#111827;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}.bar button.p{background:#0F8B8D;color:#fff}.bar button:disabled{opacity:.6;cursor:wait}
+.bar{position:sticky;top:0;background:#111827;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}.bar button.p{background:#0F8B8D;color:#fff}.bar button.wa{background:#25D366;color:#fff}
+#waBox{position:fixed;inset:0;z-index:20;background:rgba(10,15,30,.5);display:flex;align-items:flex-end;justify-content:center}#waBox[hidden]{display:none}
+#waBox>div{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;font-family:system-ui,sans-serif}
+@media (min-width:600px){#waBox{align-items:center}#waBox>div{border-radius:18px}}
+#waBox h3{margin:0;font-size:17px}#waBox p{margin:0 0 6px;font-size:13px;color:#555;line-height:1.45}
+#waBox button,#waBox a{display:block;text-align:center;border:1.5px solid #dfe3ea;background:#fff;color:#0E1525;border-radius:11px;padding:11px;font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#waBox .g{background:#25D366;border-color:#25D366;color:#fff}#waBox button:disabled{opacity:.6;cursor:wait}
+@media print{#waBox{display:none!important}}.bar button:disabled{opacity:.6;cursor:wait}
 .page{width:210mm;height:297mm;margin:10px auto;background:#fff;position:relative;padding:12mm 14mm 34mm;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:4mm}.hd b{font-size:11pt}.hd small{display:block;font-weight:700;font-size:8.5pt;max-width:95mm}.hd .pt{font-family:"Courier New",monospace;font-weight:700;font-size:10pt;padding-top:6mm;margin-right:auto;margin-left:6mm}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
@@ -1004,7 +1012,7 @@ table.kv{width:100%;border-collapse:collapse;margin-bottom:3mm}.kv th{text-align
 .sy{font-size:8.6pt;line-height:1.38}.sy h3{font-size:10pt;margin:0 0 3mm}.sy h4{font-size:9pt;margin:3mm 0 1mm}.sy p{margin:0 0 1mm;text-align:justify}
 .paraf{position:absolute;right:14mm;bottom:12mm;font-size:8.5pt;color:#333}.paraf span{display:inline-block;width:30mm;border-bottom:1px solid #333;margin-left:2mm}
 @media print{body{background:#fff}.bar,.noprint{display:none}.page{margin:0;box-shadow:none;page-break-after:always;break-after:page}.page:last-of-type{page-break-after:auto;break-after:auto}}
-</style></head><body><div class="bar"><span>Kontrak &amp; surat domisili — ${esc(kNm(k))}</span><button class="p" id="dlPdf" type="button">⤓ Download PDF</button><button type="button" onclick="print()">Cetak</button></div>
+</style></head><body><div class="bar"><span>Kontrak &amp; surat domisili — ${esc(kNm(k))}</span><button class="wa" id="waPdf" type="button">✆ Kirim ke WA</button><button class="p" id="dlPdf" type="button">⤓ PDF</button><button type="button" onclick="print()">Cetak</button></div>
 <div class="page">
  <div class="hd"><div><b>Welcome to ${esc(K.singkat||"Vorent Office")}</b><small>Perjanjian Sewa Menyewa Kantor Virtual antara ${esc(K.singkat||"")} dengan Klien dibawah ini</small></div><div class="pt">${esc(String(K.nama||"").toUpperCase())}</div></div>
  <div class="cols"><div>
@@ -1037,23 +1045,44 @@ table.kv{width:100%;border-collapse:collapse;margin-bottom:3mm}.kv th{text-align
 </div>
 ${sy.map(t=>`<div class="page sy">${syHtml(t)}<div class="paraf">${esc(K.nama)} | Paraf<span></span></div></div>`).join("")}
 ${pakaiQr?`<p style="text-align:center;font-size:11px;color:#666" class="noprint">Link cek keaslian: ${esc(url)}</p>`:""}
+<div id="waBox" hidden><div><h3>Kirim kontrak ke ${esc(kNm(k))}</h3><p id="waInfo"></p><button class="g" type="button" id="waShare" hidden>📎 Kirim file PDF (pilih WhatsApp)</button><button type="button" id="waLink"${k.wa?"":" disabled"}>${k.wa?"✆ WA ke "+esc(k.wa)+" (pesan + link PDF)":"No WA klien kosong"}</button><button type="button" id="waX">Batal</button></div></div>
 <${"script"}>
+var WA_NO=${JSON.stringify(waNum(k.wa||""))},WA_MSG=${JSON.stringify(waKontrak(k)).replace(/</g,"\u003c")};
 /* PDF dibuat dari tampilan ini persis (tiap halaman difoto lalu disusun jadi A4), jadi warna & format sama dengan preview */
 var FN=${JSON.stringify(("Kontrak VO - "+kNm(k)+(pakaiQr?"":" (tanpa QR)")).replace(/[\\/:*?"<>|]+/g,"-")+".pdf").replace(/</g,"\\u003c")};
 function lib(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("lib"))};document.head.appendChild(s)})}
-document.getElementById("dlPdf").onclick=async function(){var b=this,t=b.textContent;b.disabled=true;b.textContent="Menyiapkan PDF…";
-  try{if(!window.html2canvas)await lib("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+async function buatPdf(b,q){if(!window.html2canvas)await lib("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
     if(!window.jspdf)await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true}),P=document.querySelectorAll(".page");
     for(var i=0;i<P.length;i++){b.textContent="Halaman "+(i+1)+"/"+P.length+"…";
       var c=await html2canvas(P[i],{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:900,scrollX:0,scrollY:-window.scrollY});
-      if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.95),"JPEG",0,0,210,297)}
-    pdf.save(FN)}catch(e){alert("PDF gagal dibuat (cek koneksi internet). Pakai tombol Cetak → Simpan sebagai PDF.")}
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",q||0.95),"JPEG",0,0,210,297)}
+    return pdf}
+/* kirim ke WA: file PDF lewat menu Bagikan HP, atau link PDF (diupload ke Drive) langsung ke nomor klien */
+var PDF=null,FILE=null,box=document.getElementById("waBox"),info=document.getElementById("waInfo"),bS=document.getElementById("waShare"),bL=document.getElementById("waLink");
+document.getElementById("waX").onclick=function(){box.hidden=true};box.onclick=function(e){if(e.target===box)box.hidden=true};
+document.getElementById("waPdf").onclick=async function(){var b=this,t=b.textContent;b.disabled=true;b.textContent="Menyiapkan PDF…";
+  try{if(!PDF){PDF=await buatPdf(b,0.85);FILE=new File([PDF.output("blob")],FN,{type:"application/pdf"})}
+    var bisa=!!(navigator.canShare&&navigator.canShare({files:[FILE]}));bS.hidden=!bisa;
+    info.innerHTML=bisa?"<b>Kirim file PDF</b> → pilih WhatsApp → cari chat klien. Atau kirim <b>link PDF</b> langsung ke nomor klien.":"Link PDF dikirim lewat WA langsung ke nomor klien (klien klik link untuk buka / download PDF).";
+    box.hidden=false}catch(e){alert("PDF gagal dibuat (cek koneksi internet).")}
+  b.disabled=false;b.textContent=t};
+bS.onclick=async function(){try{await navigator.share({files:[FILE],text:WA_MSG});box.hidden=true}catch(e){if(e&&e.name!=="AbortError")alert("Gagal membagikan. Pakai tombol WA (link PDF).")}};
+bL.onclick=async function(){if(!WA_NO)return;var b=this,t=b.textContent,w=window.open("","_blank");b.disabled=true;b.textContent="Mengunggah PDF…";
+  try{var up=window.opener&&window.opener.voUpload;if(!up)throw new Error("Buka ulang kontrak dari aplikasi VO.");
+    var d=PDF.output("datauristring").split(",")[1],r=await up(FN,"application/pdf",d);
+    var u="https://wa.me/"+WA_NO+"?text="+encodeURIComponent(WA_MSG+"\\n\\nKontrak (PDF): "+r.url);if(w)w.location.href=u;else location.href=u;box.hidden=true}
+  catch(e){if(w)w.close();alert("Gagal mengunggah PDF: "+(e&&e.message||"cek koneksi"))}
+  b.disabled=false;b.textContent=t};
+document.getElementById("dlPdf").onclick=async function(){var b=this,t=b.textContent;b.disabled=true;b.textContent="Menyiapkan PDF…";
+  try{(await buatPdf(b)).save(FN)}catch(e){alert("PDF gagal dibuat (cek koneksi internet). Pakai tombol Cetak → Simpan sebagai PDF.")}
   b.disabled=false;b.textContent=t};
 <\/script>
 </body></html>`;
 }
+window.voUpload=(name,mime,data)=>call("upload",{name,mime,data});   // dipakai jendela kontrak untuk upload PDF (kirim link via WA)
+function waKontrak(k){return fill(S().wa.kontrak,{nama:k.nama||kNm(k),perusahaan:kNm(k),paket:k.paket||"",mulai:fmtD(k.mulai),habis:fmtD(k.habis),lokasi:lokNm(k.lokasi)})}
 async function cetakKontrak(k,o){
   const w=window.open("","_blank");if(!w){toast("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");return}
   w.document.write("<p style='font-family:sans-serif;padding:20px'>Menyiapkan kontrak…</p>");
