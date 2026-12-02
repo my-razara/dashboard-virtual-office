@@ -590,7 +590,24 @@ function waPanjang(k){const d=daysTo(k.habis),h=hargaOf(k);let txt=String(S().wa
   if(!h||!h.p)txt=txt.split("\n").filter(l=>!/\{ppn\}/.test(l)).join("\n");
   return fill(txt,{salam:salam(),nama:k.nama||k.perusahaan,perusahaan:kNm(k),lokasi:lokNm(k.lokasi),tgl_habis:fmtD(k.habis),sisa:d<0?"sudah lewat "+(-d)+" hari":d===0?"hari ini":d+" hari lagi",paket:k.paket||"",
     jumlah:h?fN(h.j):"-",ppn:h?fN(h.p):"0",total:h?fN(h.j+h.p):"-"})}
-function waSurat(s){const k=kById(s.klien)||{};return fill(S().wa.surat,{nama:k.nama||kNm(k),perusahaan:kNm(k),jenis:(s.jenis||"surat").toLowerCase(),pengirim:s.dari||"-",tgl:fmtD(s.tgl),lokasi:lokNm(k.lokasi)})}
+function waSurat(s,noLink){const k=kById(s.klien)||{},t=S().wa.surat||"",ft=s.foto&&!noLink?s.foto:"";
+  let m=fill(t,{nama:k.nama||kNm(k),perusahaan:kNm(k),jenis:(s.jenis||"surat").toLowerCase(),pengirim:s.dari||"-",tgl:fmtD(s.tgl),lokasi:lokNm(k.lokasi),foto:ft});
+  if(!/\{foto\}/.test(t)&&ft)m+="\n\nFoto "+(s.jenis||"surat").toLowerCase()+": "+ft;   // link foto otomatis ditambahkan di akhir
+  return m.replace(/\{foto\}/g,"").trim()}
+/* kirim foto surat/paket langsung (file asli) lewat menu Bagikan HP → pilih WhatsApp → pilih chat klien */
+function b64File(x,name){const b=atob(x.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:x.mime})}
+function tawarKirimFoto(s,file){const k=kById(s.klien);if(!k)return;
+  let d=$("#shDlg");if(!d){d=document.createElement("dialog");d.id="shDlg";d.className="dlg";document.body.appendChild(d)}
+  const bisa=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
+  d.innerHTML=`<div style="display:block;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));width:100%;box-sizing:border-box"><h3 style="margin:0 0 6px;font-size:17px">Kabari ${esc(kNm(k))}?</h3><p class="mu" style="margin:0 0 14px;font-size:13px">${bisa?"Pilih <b>Kirim foto + pesan</b> → pilih <b>WhatsApp</b> → cari chat klien. Foto & pesan terkirim sekaligus.":"HP/browser ini tidak bisa kirim foto langsung, jadi link foto ditaruh di pesan WA."}</p>
+    <div style="display:flex;flex-direction:column;gap:8px;width:100%">${bisa?`<button class="btn primary" type="button" data-shf>📷 Kirim foto + pesan</button>`:""}
+    ${k.wa?`<a class="btn${bisa?"":" primary"} wa" href="${esc(waUrl(k.wa,waSurat(s)))}" target="_blank" rel="noopener" data-shw>WA ${esc(k.wa)} (pesan + link foto)</a>`:`<span class="mu" style="font-size:12px">No WA klien kosong</span>`}
+    <button class="btn" type="button" data-shx>Nanti saja</button></div></div>`;
+  const tandai=()=>{if(canW())quick("surat",s.id,{wa:TODAY},"Ditandai: WA terkirim")};
+  d.onclick=async e=>{if(e.target===d||e.target.closest("[data-shx]")){d.close();return}
+    if(e.target.closest("[data-shw]")){d.close();tandai();return}
+    if(e.target.closest("[data-shf]")){try{await navigator.share({files:[file],text:waSurat(s,true)});d.close();tandai()}catch(x){if(x&&x.name!=="AbortError")toast("Gagal membagikan foto. Pakai tombol WA.")}}};
+  d.showModal()}
 
 /* ---------- Dashboard (rentang tanggal) ---------- */
 let dPer=ls.get("vo_dper","month"),dF=ls.get("vo_df",""),dT=ls.get("vo_dt","");
@@ -845,7 +862,7 @@ function rSet(){
       <label class="ck full"><input type="checkbox" data-seck="auto.on"${SE.auto.on!==false?" checked":""}${dis}> Buat tagihan perpanjangan otomatis untuk klien yang mau habis</label>
       <label class="f full">Lama perpanjangan bawaan di tagihan otomatis<select data-se="auto.bulan"${dis}>${opt(LAMA,N(SE.auto.bulan)||12)}</select><span class="hint">Nominal = harga perpanjangan klien + PPN. Saat tagihan ditandai lunas, masa sewa otomatis maju. Klien yang tidak perpanjang: ubah jadi Berhenti.</span></label></div></div>
     <div class="card"><h3>Pesan WhatsApp</h3><div class="mb" style="padding:0;grid-template-columns:1fr"><label class="f">Pengingat perpanjangan<textarea data-se="wa.panjang" rows="12"${dis}>${esc(SE.wa.panjang)}</textarea><span class="hint">Kode: {salam} {nama} {perusahaan} {lokasi} {tgl_habis} {sisa} {paket} {jumlah} {ppn} {total}. Baris berisi {ppn} otomatis hilang kalau klien tanpa PPN.</span></label>
-      <label class="f">Kabar surat / paket datang<textarea data-se="wa.surat" rows="4"${dis}>${esc(SE.wa.surat)}</textarea><span class="hint">Kode: {nama} {perusahaan} {jenis} {pengirim} {tgl} {lokasi}</span></label></div></div></div></div>
+      <label class="f">Kabar surat / paket datang<textarea data-se="wa.surat" rows="4"${dis}>${esc(SE.wa.surat)}</textarea><span class="hint">Kode: {nama} {perusahaan} {jenis} {pengirim} {tgl} {lokasi} {foto} · link foto otomatis ditambah di akhir kalau ada foto</span></label></div></div></div></div>
     <div class="card" style="margin-bottom:12px"><h3>Kontrak &amp; surat keterangan domisili</h3><div class="mb" style="padding:0">
       <label class="f">Nama perusahaan<input data-se="kop.nama" value="${esc(SE.kop.nama)}"${dis}></label><label class="f">Nama singkat<input data-se="kop.singkat" value="${esc(SE.kop.singkat)}"${dis}></label>
       <label class="f">Propinsi<input data-se="kop.propinsi" value="${esc(SE.kop.propinsi)}"${dis}></label><label class="f">Kota (tempat TTD)<input data-se="kop.kota" value="${esc(SE.kop.kota)}"${dis}></label>
@@ -1317,7 +1334,8 @@ async function edSubmit(e){
       if(r.id){rec.status=fv("status");rec.selesai=fv("selesai")||(rec.status!=="menunggu"?(r.selesai||TODAY):"");rec.cara=fv("cara")}
       if(!rec.klien)throw new Error("Pilih klien");
       const file=$("#edFrm").elements.fotoF.files[0];
-      if(file){if(file.size>15*1024*1024)throw new Error("File terlalu besar");const x=await shrink(file);const up=await call("upload",{name:"surat-"+rec.tgl+".jpg",mime:x.mime,data:x.data});rec.foto=up.url}
+      if(file){if(file.size>15*1024*1024)throw new Error("File terlalu besar");const x=await shrink(file);const up=await call("upload",{name:"surat-"+rec.tgl+".jpg",mime:x.mime,data:x.data});rec.foto=up.url;
+        try{ED.shareFile=b64File(x,(kNm(kById(rec.klien))+" - "+(rec.jenis||"surat")).replace(/[^\w .-]+/g,"").slice(0,60)+(x.mime==="application/pdf"?".pdf":".jpg"))}catch(_){}}
     }
     if(k==="booking"){
       Object.assign(rec,{tgl:fv("tgl"),lokasi:fv("lokasi"),ruang:fv("ruang"),mulai:fv("mulai"),selesai:fv("selesai"),klien:fv("klien"),tamu:fv("klien")?"":fv("tamu"),waTamu:fv("klien")?"":fv("waTamu"),orang:N(fv("orang")),bayar:fv("bayar"),ket:fv("ket")});
@@ -1330,7 +1348,8 @@ async function edSubmit(e){
     }
     const res=await call("save",{kind:k,rec});
     const arr=D[k],i=arr.findIndex(x=>x.id===res.rec.id);if(i>=0)arr[i]=res.rec;else arr.push(res.rec);
-    D.ver=res.ver;sSet(D);$("#edDlg").close();if(res.panjang){toast("Tersimpan · sewa otomatis diperpanjang s.d. "+fmtD(res.panjang));await load()}else toast("Tersimpan");render();
+    const shf=k==="surat"&&!r.id&&res.rec.status==="menunggu"&&(ED.shareFile||res.rec.foto)?ED.shareFile||null:undefined;
+    D.ver=res.ver;sSet(D);$("#edDlg").close();if(shf!==undefined)setTimeout(()=>tawarKirimFoto(res.rec,shf),250);if(res.panjang){toast("Tersimpan · sewa otomatis diperpanjang s.d. "+fmtD(res.panjang));await load()}else toast("Tersimpan");render();
     if($("#detDlg").open){const kid=k==="klien"?res.rec.id:res.rec.klien;if(kid)openKlien(kid)}
   }catch(x){err.textContent=x.message==="NET"?"Tidak ada koneksi":x.message}
   finally{btn.disabled=false}
