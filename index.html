@@ -108,6 +108,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .note{font-size:12.5px;color:var(--ink-3);margin:8px 0 0}
 .banner{background:var(--acc-soft);color:var(--acc-ink);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:12px}
 .banner.w{background:var(--warn-soft);color:var(--warn-ink)}
+.dupb{background:var(--warn-soft);color:var(--warn-ink);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:5px;margin:0 0 12px;overflow-wrap:anywhere}.dupb a{color:inherit}.dupb small{opacity:.85}.dupb .t{font-size:11px}
+.t.dup{background:var(--warn-soft);color:var(--warn-ink)}
 /* kalender */
 .cal{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
 .cal .h{background:var(--panel-2);font-weight:700;padding:8px 4px;text-align:center;font-size:12.5px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
@@ -425,6 +427,17 @@ const kById=id=>{if(!D||!id)return null;const A=D.klien;let i;
   if(_kA===A&&_kI){i=_kI.get(id);const k=i!=null?A[i]:null;if(k&&k.id===id)return k}
   _kA=A;_kI=new Map();A.forEach((k,j)=>_kI.set(k.id,j));i=_kI.get(id);return i!=null?A[i]:null};
 const kNm=k=>k?(k.perusahaan||k.nama||"(tanpa nama)"):"(klien terhapus)";
+/* ---------- deteksi klien dobel (nama perusahaan sama / nomor WA sama) ---------- */
+const nmKey=s=>{const x=norm(s).replace(/^(pt|cv|ud|pd|yayasan|koperasi)\b\.?\s*/,"").replace(/\b(tbk|persero)\b/g,"").replace(/[^a-z0-9]/g,"");return x.length>=3?x:""};
+const waKey=w=>{const d=waNum(w);return d.length>=10?d:""};
+function dupMap(){ // id → daftar klien lain yang mirip (cepat: 1 kali lewat semua klien)
+  const by=new Map(),add=(key,k)=>{if(!key)return;const a=by.get(key);if(a)a.push(k);else by.set(key,[k])};
+  D.klien.forEach(k=>{add("n:"+nmKey(k.perusahaan),k);add("w:"+waKey(k.wa),k)});
+  const m=new Map();by.forEach((a,key)=>{if(key.length<3||a.length<2)return;a.forEach(k=>{const o=m.get(k.id)||[];a.forEach(x=>{if(x.id!==k.id&&!o.includes(x))o.push(x)});m.set(k.id,o)})});
+  return m}
+function dupFind(nm,wa,selfId){const a=nmKey(nm),b=waKey(wa);if(!a&&!b)return [];
+  return D.klien.filter(k=>k.id!==selfId&&((a&&nmKey(k.perusahaan)===a)||(b&&waKey(k.wa)===b))).map(k=>({k,why:a&&nmKey(k.perusahaan)===a&&b&&waKey(k.wa)===b?"nama & WA sama":a&&nmKey(k.perusahaan)===a?"nama perusahaan sama":"nomor WA sama"}))}
+const dupLine=(x,btn)=>`<span>${btn?`<a href="#" data-kdup="${esc(x.k.id)}"><b>${esc(kNm(x.k))}</b></a>`:`<b>${esc(kNm(x.k))}</b>`} · ${esc(x.why)} · ${esc(x.k.paket||"–")} · ${x.k.habis?esc(fmtD(x.k.mulai))+" – "+esc(fmtD(x.k.habis)):"masa sewa belum diisi"} · ${kTag(x.k)}</span>`;
 const inLok=k=>!LOK||(k&&k.lokasi===LOK);
 const curLok=()=>LOK||(S().lokasi.find(l=>l.aktif!==false)||S().lokasi[0]||{}).id||"";
 const jatahOf=k=>{const p=k&&S().paket.find(p=>norm(p.n)===norm(k.paket));return p?N(p.jam):0};
@@ -592,14 +605,15 @@ function rKlien(){
   const all=D.klien.filter(inLok),q=norm(kQ);
   const OW=new Map();D.tagihan.forEach(t=>{if(!t.lunas){const a=OW.get(t.klien);if(a)a.push(t);else OW.set(t.klien,[t])}});
   const ST=new Map();all.forEach(k=>ST.set(k.id,kState(k)));const sOf=k=>ST.get(k.id)||kState(k);
-  const owe=k=>OW.get(k.id)||[],fk=(k,f)=>f==="semua"?sOf(k)!=="berhenti":f==="aktif"?["aktif","habis"].includes(sOf(k)):f==="bayar"?owe(k).length>0:f==="habis"?sOf(k)==="habis":sOf(k)===f;
+  const owe=k=>OW.get(k.id)||[],DP=dupMap(),fk=(k,f)=>f==="dobel"?DP.has(k.id):f==="semua"?sOf(k)!=="berhenti":f==="aktif"?["aktif","habis"].includes(sOf(k)):f==="bayar"?owe(k).length>0:f==="habis"?sOf(k)==="habis":sOf(k)===f;
   const cnt=f=>all.filter(k=>fk(k,f)).length;
   let L=all.filter(k=>fk(k,kFil));
   if(q)L=L.filter(k=>norm([k.perusahaan,k.nama,k.wa,k.paket,k.npwp,lokNm(k.lokasi)].join(" ")).includes(q));
   const ord={lewat:0,habis:1,baru:2,aktif:3,berhenti:4};
   // terbaru di atas: urut tanggal mulai sewa (kalau kosong, tanggal data dibuat), yang lama di bawah
   const tb=k=>{const m=String(k.mulai||"").slice(0,10),d=String(k.dibuat||"").slice(0,10);return m||d};
-  L.sort((a,b)=>tb(b).localeCompare(tb(a))||String(b.dibuat||"").localeCompare(String(a.dibuat||""))||kNm(a).localeCompare(kNm(b)));
+  if(kFil==="dobel"){const gk=k=>nmKey(k.perusahaan)||waKey(k.wa);L.sort((a,b)=>{const ga=[a].concat(DP.get(a.id)||[]).map(gk).sort()[0]||"",gb=[b].concat(DP.get(b.id)||[]).map(gk).sort()[0]||"";return ga.localeCompare(gb)||tb(b).localeCompare(tb(a))})}   // yang dobel berdampingan
+  else L.sort((a,b)=>tb(b).localeCompare(tb(a))||String(b.dibuat||"").localeCompare(String(a.dibuat||""))||kNm(a).localeCompare(kNm(b)));
   const akt=all.filter(k=>["aktif","habis"].includes(sOf(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
   if(selK&&kWide()){const i=L.findIndex(k=>k.id===selK);if(i>=kLim)kLim=Math.ceil((i+1)/150)*150}
   const LV=L.slice(0,kLim);
@@ -608,9 +622,10 @@ function rKlien(){
     <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
     ${kFil==="bayar"?`<div class="banner" style="font-weight:500">🧾 Klien dengan tagihan sewa yang belum dibayar (termasuk tagihan perpanjangan otomatis). Buka klien → bagian <b>Tagihan</b> → <b>Tandai lunas</b> setelah dibayar; masa sewa otomatis maju. Pembayaran klien baru tetap dicatat di Prospek.</div>`:""}
     ${kFil==="lewat"&&cnt("lewat")&&canW()?`<div class="banner w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">Klien yang sudah lewat masa sewa dan tidak perpanjang sebaiknya ditandai <b>Berhenti</b> (data &amp; riwayat tetap tersimpan, tidak muncul di pengingat &amp; tagihan otomatis).</span><button class="btn sm" type="button" data-kstopall>Tandai semua ${cnt("lewat")} jadi Berhenti</button></div>`:""}
-    <div class="chiprow">${[["semua","Semua"],["aktif","Aktif"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
+    <div class="chiprow">${[["semua","Semua"],["aktif","Aktif"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].concat(cnt("dobel")||kFil==="dobel"?[["dobel","⚠️ Dobel"]]:[]).map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
+    ${kFil==="dobel"?`<div class="banner w" style="font-weight:500">⚠️ Klien yang <b>nama perusahaannya sama</b> atau <b>nomor WA-nya sama</b> (berurutan per kelompok). Cara merapikan: buka keduanya, pindahkan info yang kurang ke data yang mau dipakai, lalu <b>Ubah → Hapus</b> data yang dobel. Data dari Prospek tidak bisa dihapus — pakai data itu sebagai yang utama. Kalau ternyata memang beda klien (mis. 1 orang punya 2 PT dengan WA sama), biarkan saja.</div>`:""}
     <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+LV.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
-      <div class="c-main"><b>${esc(kNm(k))}</b><small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
+      <div class="c-main"><b>${esc(kNm(k))}</b>${DP.has(k.id)?` <span class="t dup" title="Mungkin dobel">dobel?</span>`:""}<small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
       <div class="c-lok">${esc(lokNm(k.lokasi))}<small>${esc(k.paket||"–")}${N(k.harga)?" · "+rpS(N(k.harga)):""}</small></div>
       <div class="c-ms">${k.habis?`<span style="font-size:13px;white-space:nowrap">${esc(fmtYY(k.mulai))} – ${esc(fmtYY(k.habis))}</span><small>${lamaTxt(k.lama)}</small>${pbar(k)}`:`<span class="mu">belum diisi</span>`}</div>
       <div class="c-hb">${k.habis?esc(fmtD(k.habis)):"–"}</div>
@@ -633,6 +648,7 @@ function kDetHtml(id,panel){
   const row=(a,b)=>b?`<div class="kvr"><span>${a}</span><b>${b}</b></div>`:"";
   return `<div class="dh"><span class="ini big ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span><div class="dh-t"><h2>${esc(kNm(k))}</h2><p>${esc([k.nama!==kNm(k)?k.nama:"",k.jabatan].filter(Boolean).join(" · ")||k.wa||"")}</p></div>${panel?`<button class="dx" type="button" data-kclose aria-label="Tutup">×</button>`:""}</div>
     <div class="dpills">${kTag(k)}<span class="t m">${esc(k.paket||"paket ?")}</span><span class="t m">📍 ${esc(lokNm(k.lokasi))}</span>${k.proId?`<span class="t a">dari Prospek</span>`:k.sumber==="import"?`<span class="t a">dari import</span>`:""}</div>
+    ${(()=>{const o=dupFind(k.perusahaan,k.wa,k.id);return o.length?`<div class="dupb"><b>⚠️ Mungkin dobel dengan:</b>${o.slice(0,4).map(x=>dupLine(x,true)).join("")}${o.length>4?`<small>+${o.length-4} lainnya</small>`:""}</div>`:""})()}
     <div class="dbox"><div class="dst"><span>Masa sewa</span><b>${k.habis?esc(fmtD(k.mulai))+" – "+esc(fmtD(k.habis)):"belum diisi"}</b></div>${p!=null?`<span class="pbar big"><i class="${st==="lewat"?"r":st==="habis"?"w":""}" style="width:${p}%"></i></span>`:""}
       <small class="dhint">${k.habis?lamaTxt(k.lama)+(st==="lewat"?" · sudah lewat "+(-daysTo(k.habis))+" hari":st==="berhenti"?" · berhenti":" · sisa "+daysTo(k.habis)+" hari"):"Isi tanggal mulai &amp; lama sewa lewat tombol Lengkapi."}</small></div>
     <div class="dbox dmoney"><div><small>Harga sewa</small><b>${h0?rp(h0):"–"}</b></div><div><small>PPN 11%</small><b>${h0?rp(ppn):"–"}</b></div><div><small>Belum lunas</small><b class="${open?"r":"g"}">${open?rp(open):"–"}</b></div></div>
@@ -1059,7 +1075,7 @@ function openEd(kind,rec){
   if(kind==="klien"){
     const lok=r.lokasi||curLok();
     h=`<label class="f full">Perusahaan ${RQ}<input name="perusahaan" value="${esc(r.perusahaan||"")}" maxlength="120"></label>
-      <label class="f">Nama kontak<input name="nama" value="${esc(r.nama||"")}" maxlength="80"></label><label class="f">WhatsApp<input name="wa" inputmode="tel" value="${esc(r.wa||"")}" maxlength="30"></label>
+      <label class="f">Nama kontak<input name="nama" value="${esc(r.nama||"")}" maxlength="80"></label><label class="f">WhatsApp<input name="wa" inputmode="tel" value="${esc(r.wa||"")}" maxlength="30"></label><div class="full" id="kDup"></div>
       <label class="f">Lokasi ${RQ}<select name="lokasi">${opt(S().lokasi.map(l=>[l.id,l.n]),lok)}</select></label><label class="f">Paket<select name="paket"><option value="">Pilih…</option>${opt(S().paket.map(p=>[p.n,p.n+(N(p.jam)?" · "+jamTxt(p.jam)+" meeting/bln":"")]),r.paket||"")}${r.paket&&!S().paket.some(p=>p.n===r.paket)?`<option selected>${esc(r.paket)}</option>`:""}</select></label>
       <label class="f">Mulai sewa<input type="date" name="mulai" value="${esc(r.mulai||"")}"><span class="hint" id="mulaiHint"></span></label><label class="f">Lama sewa${lamaSel("lama",r.lama||(r.id?"":12))}</label>
       <label class="f" id="lamaXL" hidden>Jumlah bulan<input type="number" min="1" max="120" name="lamaX" value="${esc(r.lama||"")}"></label>
@@ -1144,6 +1160,7 @@ function edSync(src){
     if(!src)habisTouched=!!(r.habis&&r.habis!==habisOf(r.mulai,r.lama));
     if((src==="mulai"||src==="lama"||src==="lamaX")&&calc){F.habis.value=calc;habisTouched=false}
     if(!src&&!F.habis.value&&calc)F.habis.value=calc;
+    {const o=dupFind(fv("perusahaan"),fv("wa"),r.id),el=$("#kDup");if(el)el.innerHTML=o.length?`<div class="dupb" style="margin:0"><b>⚠️ Sudah ada klien yang mirip</b>${o.slice(0,4).map(x=>dupLine(x,true)).join("")}${o.length>4?`<small>+${o.length-4} lainnya</small>`:""}<small>Tetap bisa disimpan. Pastikan bukan klien yang sama supaya data tidak dobel.</small></div>`:""}
     const p=r.proInfo&&/(lunas|DP) (\d{4}-\d{2}-\d{2})/.exec(r.proInfo);$("#mulaiHint").textContent=p&&!fv("mulai")?"Saran: "+fmtD(p[2])+" (tanggal "+p[1]+" di Prospek)":"";
   }
   if(k==="kontrak"){
@@ -1262,6 +1279,7 @@ document.addEventListener("click",e=>{
   const sd=t.closest("[data-sdone]");if(sd){const s=D.surat.find(x=>x.id===sd.dataset.sdone);if(s)openEd("surat",Object.assign({},s,{status:"diambil",selesai:TODAY}));return}
   const tl=t.closest("[data-tlunas]");if(tl){const x=D.tagihan.find(y=>y.id===tl.dataset.tlunas);if(x&&!N(x.nominal)){openEd("tagihan",Object.assign({},x,{lunas:TODAY}));toast("Isi nominalnya dulu, lalu Simpan");return}quick("tagihan",tl.dataset.tlunas,{lunas:TODAY},"Ditandai lunas");return}
   const ke=t.closest("[data-kedit]");if(ke){openEd("klien",kById(ke.dataset.kedit));return}
+  const kd=t.closest("[data-kdup]");if(kd){e.preventDefault();const id=kd.dataset.kdup;["#edDlg","#detDlg"].forEach(q=>{const d=$(q);if(d&&d.open)d.close()});if(view!=="klien")setView("klien");selK=null;openKlien(id);return}
   const kp=t.closest("[data-kpj]");if(kp){openEd("pj",kById(kp.dataset.kpj));return}
   if(t.closest("[data-kclose]")){selK=null;rKlien();return}
   const ks=t.closest("[data-kstop]");if(ks){const k=kById(ks.dataset.kstop),v=ks.dataset.v;if(!k)return;const tp=tgPanjangBuka(k.id);
