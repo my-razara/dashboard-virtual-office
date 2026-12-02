@@ -551,7 +551,9 @@ function setView(v){kLim=150;if(v==="tagihan"){v="klien";kFil="bayar"}if(!VT[v])
 function themeTxt(){const dark=document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);$$("[data-themetxt]").forEach(e=>e.textContent=dark?"Mode terang":"Mode malam")}
 function normSet(){const s=D.settings;
   s.kop=Object.assign({nama:"PT. Vorent Office Indonesia",singkat:"Vorent Office",propinsi:"Jakarta Selatan",situs:"www.vorentoffice.co.id",alamat:"Plaza Aminta Lantai 5/504\nJl TB Simatupang Kav.10 - Pondok Pinang\nKebayoran Lama - Jakarta Selatan 12310",email:"vorentoffice@gmail.com",telp:"021-7511922",kota:"Jakarta",bank:"BCA | 217-047-1469\nMandiri | 101-00-1185282-7",bankNama:"PT Vorent Office Indonesia"},s.kop||{});
-  s.ttd=Object.assign({nama:"Heru Prabowo",jabatan:"Direktur Utama",img:""},s.ttd||{});s.skd=Object.assign({last:0,format:"{no}/{bln}/BSC/VOI/{thn}"},s.skd||{});if(s.syarat==null)s.syarat="";s.auto=Object.assign({on:true,bulan:12},s.auto||{})}
+  s.ttd=Object.assign({nama:"Heru Prabowo",jabatan:"Direktur Utama",img:""},s.ttd||{});s.skd=Object.assign({last:0,format:"{no}/{bln}/BSC/VOI/{thn}"},s.skd||{});if(s.syarat==null)s.syarat="";s.auto=Object.assign({on:true,bulan:12},s.auto||{})
+  // pesan WA surat datang: format baru (kalau masih pakai teks bawaan lama / kosong, otomatis diganti)
+  s.wa=s.wa||{};if(!s.wa.surat||s.wa.surat==="Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏")s.wa.surat="Halo {perusahaan}, mau info ada {jenis} masuk ke alamat Virtual Office ya, dari {pengirim}\nSilahkan dipickup segera..\nTerimakasih 🙏"}
 function applyUser(){normSet();
   const u=D.user,ini=(u.name||"?").trim().charAt(0).toUpperCase();
   $$("[data-ini]").forEach(e=>e.textContent=ini);$$("[data-uname]").forEach(e=>e.textContent=u.name);

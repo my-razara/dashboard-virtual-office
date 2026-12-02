@@ -35,7 +35,7 @@ const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
 const WA_PANJANG = 'Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office';
-const WA_SURAT = 'Halo Bapak/Ibu {nama}, ada {jenis} untuk {perusahaan} dari {pengirim} yang masuk tanggal {tgl}. Mau diambil langsung, atau kami scan/kirimkan? Terima kasih 🙏';
+const WA_SURAT = 'Halo {perusahaan}, mau info ada {jenis} masuk ke alamat Virtual Office ya, dari {pengirim}\nSilahkan dipickup segera..\nTerimakasih 🙏';
 const FAS_LAMA = '- Alamat administrasi klien\n- Penerimaan surat klien\n- Surat keterangan domisili';
 const FAS_DEF = '- Alamat Administrasi Klien\n- Penerimaan Surat Klien\n- Surat Keterangan Domisili';   // Basic
 const FAS_SILVER = FAS_DEF + '\n- Pelayanan Resepsionis\n- Pantry - Coffee & Tea\n- Proyektor\n- 6 Jam Penggunaan Ruang Meeting/Bulan';
