@@ -564,7 +564,7 @@ function rHome(){
   h+=rDash();
   if(!D.klien.length&&canW())h+=`<div class="banner">Belum ada klien. Klien yang deal di Prospek (Sewa VO / paket termasuk VO) masuk otomatis. Data lama bisa dimasukkan sekaligus lewat <a href="#" data-act="import">Import Excel</a>.</div>`;
   h+=`<div class="kpis">
-    <div class="card k click" data-go="klien" data-kf="semua"><small>Klien aktif</small><b class="num">${aktif.length}</b><span style="color:var(--ok-ink)">${newM?"+"+newM+" mulai bulan ini":"&nbsp;"}</span></div>
+    <div class="card k click" data-go="klien" data-kf="aktif"><small>Klien aktif</small><b class="num">${aktif.length}</b><span style="color:var(--ok-ink)">${newM?"+"+newM+" mulai bulan ini":"&nbsp;"}</span></div>
     <div class="card k click" data-go="klien" data-kf="habis"><small>Habis ≤ ${ing} hari</small><b class="num">${habis.length}</b><span style="color:var(--warn-ink)">${h7?h7+" dalam 7 hari":"&nbsp;"}</span></div>
     <div class="card k click" data-go="klien" data-kf="lewat"><small>Sudah lewat masa sewa</small><b class="num">${lewat.length}</b><span style="color:var(--bad-ink)">${lewat.length?"perlu dihubungi":"&nbsp;"}</span></div>
     <div class="card k click" data-go="surat"><small>Surat belum diambil</small><b class="num">${SU.length}</b><span class="mu">${SU.filter(s=>sDays(s)>7).length?SU.filter(s=>sDays(s)>7).length+" lebih dari 7 hari":"&nbsp;"}</span></div>
@@ -592,12 +592,14 @@ function rKlien(){
   const all=D.klien.filter(inLok),q=norm(kQ);
   const OW=new Map();D.tagihan.forEach(t=>{if(!t.lunas){const a=OW.get(t.klien);if(a)a.push(t);else OW.set(t.klien,[t])}});
   const ST=new Map();all.forEach(k=>ST.set(k.id,kState(k)));const sOf=k=>ST.get(k.id)||kState(k);
-  const owe=k=>OW.get(k.id)||[],fk=(k,f)=>f==="semua"?sOf(k)!=="berhenti":f==="bayar"?owe(k).length>0:f==="habis"?sOf(k)==="habis":sOf(k)===f;
+  const owe=k=>OW.get(k.id)||[],fk=(k,f)=>f==="semua"?sOf(k)!=="berhenti":f==="aktif"?["aktif","habis"].includes(sOf(k)):f==="bayar"?owe(k).length>0:f==="habis"?sOf(k)==="habis":sOf(k)===f;
   const cnt=f=>all.filter(k=>fk(k,f)).length;
   let L=all.filter(k=>fk(k,kFil));
   if(q)L=L.filter(k=>norm([k.perusahaan,k.nama,k.wa,k.paket,k.npwp,lokNm(k.lokasi)].join(" ")).includes(q));
   const ord={lewat:0,habis:1,baru:2,aktif:3,berhenti:4};
-  L.sort((a,b)=>ord[sOf(a)]-ord[sOf(b)]||String(a.habis||"9").localeCompare(String(b.habis||"9"))||kNm(a).localeCompare(kNm(b)));
+  // terbaru di atas: urut tanggal mulai sewa (kalau kosong, tanggal data dibuat), yang lama di bawah
+  const tb=k=>{const m=String(k.mulai||"").slice(0,10),d=String(k.dibuat||"").slice(0,10);return m||d};
+  L.sort((a,b)=>tb(b).localeCompare(tb(a))||String(b.dibuat||"").localeCompare(String(a.dibuat||""))||kNm(a).localeCompare(kNm(b)));
   const akt=all.filter(k=>["aktif","habis"].includes(sOf(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
   if(selK&&kWide()){const i=L.findIndex(k=>k.id===selK);if(i>=kLim)kLim=Math.ceil((i+1)/150)*150}
   const LV=L.slice(0,kLim);
@@ -606,7 +608,7 @@ function rKlien(){
     <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
     ${kFil==="bayar"?`<div class="banner" style="font-weight:500">🧾 Klien dengan tagihan sewa yang belum dibayar (termasuk tagihan perpanjangan otomatis). Buka klien → bagian <b>Tagihan</b> → <b>Tandai lunas</b> setelah dibayar; masa sewa otomatis maju. Pembayaran klien baru tetap dicatat di Prospek.</div>`:""}
     ${kFil==="lewat"&&cnt("lewat")&&canW()?`<div class="banner w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">Klien yang sudah lewat masa sewa dan tidak perpanjang sebaiknya ditandai <b>Berhenti</b> (data &amp; riwayat tetap tersimpan, tidak muncul di pengingat &amp; tagihan otomatis).</span><button class="btn sm" type="button" data-kstopall>Tandai semua ${cnt("lewat")} jadi Berhenti</button></div>`:""}
-    <div class="chiprow">${[["semua","Semua"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
+    <div class="chiprow">${[["semua","Semua"],["aktif","Aktif"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
     <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+LV.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
       <div class="c-main"><b>${esc(kNm(k))}</b><small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
       <div class="c-lok">${esc(lokNm(k.lokasi))}<small>${esc(k.paket||"–")}${N(k.harga)?" · "+rpS(N(k.harga)):""}</small></div>
