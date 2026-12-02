@@ -4,7 +4,7 @@
   "short_name": "Virtual Office",
   "description": "Klien virtual office, surat & paket, booking ruang meeting, tagihan sewa",
   "start_url": "./",
-  "scope": "./",
+  "scope": "/dashboard-",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F4F5F8",
