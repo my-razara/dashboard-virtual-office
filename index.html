@@ -525,11 +525,11 @@ const nmKey=s=>{const x=norm(s).replace(/^(pt|cv|ud|pd|yayasan|koperasi)\b\.?\s*
 const waKey=w=>{const d=waNum(w);return d.length>=10?d:""};
 function dupMap(){ // id → daftar klien lain yang mirip (cepat: 1 kali lewat semua klien)
   const by=new Map(),add=(key,k)=>{if(!key)return;const a=by.get(key);if(a)a.push(k);else by.set(key,[k])};
-  D.klien.forEach(k=>{add("n:"+nmKey(k.perusahaan),k);add("w:"+waKey(k.wa),k)});
+  D.klien.forEach(k=>add("n:"+nmKey(k.perusahaan),k));   // dobel = nama perusahaan sama (WA sama tapi beda PT tidak dihitung)
   const m=new Map();by.forEach((a,key)=>{if(key.length<3||a.length<2)return;a.forEach(k=>{const o=m.get(k.id)||[];a.forEach(x=>{if(x.id!==k.id&&!o.includes(x))o.push(x)});m.set(k.id,o)})});
   return m}
-function dupFind(nm,wa,selfId){const a=nmKey(nm),b=waKey(wa);if(!a&&!b)return [];
-  return D.klien.filter(k=>k.id!==selfId&&((a&&nmKey(k.perusahaan)===a)||(b&&waKey(k.wa)===b))).map(k=>({k,why:a&&nmKey(k.perusahaan)===a&&b&&waKey(k.wa)===b?"nama & WA sama":a&&nmKey(k.perusahaan)===a?"nama perusahaan sama":"nomor WA sama"}))}
+function dupFind(nm,wa,selfId){const a=nmKey(nm);if(!a)return [];
+  return D.klien.filter(k=>k.id!==selfId&&nmKey(k.perusahaan)===a).map(k=>({k,why:"nama perusahaan sama"}))}
 const dupLine=(x,btn)=>`<span>${btn?`<a href="#" data-kdup="${esc(x.k.id)}"><b>${esc(kNm(x.k))}</b></a>`:`<b>${esc(kNm(x.k))}</b>`} · ${esc(x.why)} · ${esc(x.k.paket||"–")} · ${x.k.habis?esc(fmtD(x.k.mulai))+" – "+esc(fmtD(x.k.habis)):"masa sewa belum diisi"} · ${kTag(x.k)}</span>`;
 const inLok=k=>!LOK||(k&&k.lokasi===LOK);
 const curLok=()=>LOK||(S().lokasi.find(l=>l.aktif!==false)||S().lokasi[0]||{}).id||"";
@@ -724,7 +724,7 @@ function rKlien(){
   const ord={lewat:0,habis:1,baru:2,aktif:3,berhenti:4};
   // terbaru di atas: urut tanggal mulai sewa (kalau kosong, tanggal data dibuat), yang lama di bawah
   const tb=k=>{const m=String(k.mulai||"").slice(0,10),d=String(k.dibuat||"").slice(0,10);return m||d};
-  if(kFil==="dobel"){const gk=k=>nmKey(k.perusahaan)||waKey(k.wa);L.sort((a,b)=>{const ga=[a].concat(DP.get(a.id)||[]).map(gk).sort()[0]||"",gb=[b].concat(DP.get(b.id)||[]).map(gk).sort()[0]||"";return ga.localeCompare(gb)||tb(b).localeCompare(tb(a))})}   // yang dobel berdampingan
+  if(kFil==="dobel"){const gk=k=>nmKey(k.perusahaan);L.sort((a,b)=>{const ga=[a].concat(DP.get(a.id)||[]).map(gk).sort()[0]||"",gb=[b].concat(DP.get(b.id)||[]).map(gk).sort()[0]||"";return ga.localeCompare(gb)||tb(b).localeCompare(tb(a))})}   // yang dobel berdampingan
   else L.sort((a,b)=>tb(b).localeCompare(tb(a))||String(b.dibuat||"").localeCompare(String(a.dibuat||""))||kNm(a).localeCompare(kNm(b)));
   const akt=all.filter(k=>["aktif","habis"].includes(sOf(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
   if(selK&&kWide()){const i=L.findIndex(k=>k.id===selK);if(i>=kLim)kLim=Math.ceil((i+1)/150)*150}
@@ -735,7 +735,7 @@ function rKlien(){
     ${kFil==="bayar"?`<div class="banner" style="font-weight:500">🧾 Klien dengan tagihan sewa yang belum dibayar (termasuk tagihan perpanjangan otomatis). Buka klien → bagian <b>Tagihan</b> → <b>Tandai lunas</b> setelah dibayar; masa sewa otomatis maju. Pembayaran klien baru tetap dicatat di Prospek.</div>`:""}
     ${kFil==="lewat"&&cnt("lewat")&&canW()?`<div class="banner w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">Klien yang sudah lewat masa sewa dan tidak perpanjang sebaiknya ditandai <b>Berhenti</b> (data &amp; riwayat tetap tersimpan, tidak muncul di pengingat &amp; tagihan otomatis).</span><button class="btn sm" type="button" data-kstopall>Tandai semua ${cnt("lewat")} jadi Berhenti</button></div>`:""}
     <div class="chiprow">${[["semua","Semua"],["aktif","Aktif"],["habis","Mau habis"],["bayar","Belum bayar"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].concat(cnt("dobel")||kFil==="dobel"?[["dobel","⚠️ Dobel"]]:[]).map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
-    ${kFil==="dobel"?`<div class="banner w" style="font-weight:500">⚠️ Klien yang <b>nama perusahaannya sama</b> atau <b>nomor WA-nya sama</b> (berurutan per kelompok). Cara merapikan: buka keduanya, pindahkan info yang kurang ke data yang mau dipakai, lalu <b>Ubah → Hapus</b> data yang dobel. Data dari Prospek tidak bisa dihapus — pakai data itu sebagai yang utama. Kalau ternyata memang beda klien (mis. 1 orang punya 2 PT dengan WA sama), biarkan saja.</div>`:""}
+    ${kFil==="dobel"?`<div class="banner w" style="font-weight:500">⚠️ Klien yang <b>nama perusahaannya sama</b> (berurutan per kelompok). Cara merapikan: buka keduanya, pindahkan info yang kurang ke data yang mau dipakai, lalu <b>Ubah → Hapus</b> data yang dobel. Data dari Prospek tidak bisa dihapus — pakai data itu sebagai yang utama.</div>`:""}
     <div class="card clist">${L.length?`<div class="cr ch"><span></span><span>Klien</span><span class="c-lok">Lokasi · paket</span><span class="c-ms">Masa sewa</span><span class="c-hb">Berakhir</span><span class="c-st">Status</span></div>`+LV.map(k=>`<div class="cr${k.id===selK&&wide?" sel":""}" data-k="${esc(k.id)}" tabindex="0" role="button"><span class="ini ${iniCls(k)}">${esc(iniOf(kNm(k)))}</span>
       <div class="c-main"><b>${esc(kNm(k))}</b>${DP.has(k.id)?` <span class="t dup" title="Mungkin dobel">dobel?</span>`:""}<small>${esc([k.nama!==kNm(k)?k.nama:"",k.wa].filter(Boolean).join(" · "))||"&nbsp;"}</small><small class="c-msub">${esc(lokNm(k.lokasi))} · ${esc(k.paket||"–")}${k.habis?" · s.d. "+esc(fmtD(k.habis)):""}</small></div>
       <div class="c-lok">${esc(lokNm(k.lokasi))}<small>${esc(k.paket||"–")}${N(k.harga)?" · "+rpS(N(k.harga)):""}</small></div>
