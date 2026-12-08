@@ -572,7 +572,7 @@ function kontrak(token, id, r) {
       const no = Math.max(Number(set.skd.last) || 0, skdMax_(all)) + 1;   // lanjut dari nomor terbesar (setting / data lama)
       if (k.skd) o.skdRiw = [k.skdRiw, k.skd].filter(String).join(', ').slice(0, 1000);   // nomor periode sebelumnya disimpan
       const kp = /silver/i.test(String(k.paket || '')) ? 'SVR' : 'BSC';   // kode paket: Silver = SVR, Basic = BSC
-      o.skd = String(set.skd.format || DEF_SET.skd.format).replace('{no}', ('0000' + no).slice(-5)).replace('{bln}', tgl.slice(5, 7)).replace('{thn}', tgl.slice(0, 4))
+      o.skd = String(set.skd.format || DEF_SET.skd.format).replace('{no}', '0' + no).replace('{bln}', '0' + Number(tgl.slice(5, 7))).replace('{thn}', tgl.slice(0, 4))
         .replace('{paket}', kp).replace(/\/(BSC|SVR)\//i, '/' + kp + '/');
       set.skd.last = no;
       writeSet_(ss_().getSheetByName(SH.set), set);
@@ -632,6 +632,8 @@ function importKontrak(token, rows, timpa) {
       ada[key] = o; list.push(o);
     });
     appendMany_('kon', list);
+    let nm = 0; rows.forEach(r => { const m = String(r.skd || '').trim().match(/^\D*(\d+)/), n = m ? parseInt(m[1], 10) : 0; if (n > nm && n < 1e7) nm = n; });
+    const set = readSet_(); if (nm > (Number(set.skd.last) || 0)) { set.skd.last = nm; writeSet_(ss_().getSheetByName(SH.set), set); }   // nomor kontrak berikutnya lanjut dari nomor terbesar di data
     if (list.length || up) bump_();
     return { masuk: list.length, update: up, dobel: dup, gagal: bad, ver: ver_() };
   } finally { lock.releaseLock(); }

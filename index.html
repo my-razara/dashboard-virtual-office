@@ -1166,7 +1166,7 @@ async function ttdFromFile(f){
 // nomor urut berikutnya = terbesar dari pengaturan / data lama (hasil import) + 1
 const skdNum=x=>{const g=String(x||"").trim().match(/^\D*(\d+)/);return g?parseInt(g[1],10):0};
 const skdMaxData=()=>D.klien.reduce((m,k)=>Math.max(m,skdNum(k.skd),...String(k.skdRiw||"").split(",").map(skdNum)),0);
-const skdNext=()=>pad5(Math.max(N(S().skd.last),skdMaxData())+1);
+const skdNext=()=>"0"+(Math.max(N(S().skd.last),skdMaxData())+1);
 const pad5=n=>String(n).padStart(5,"0");
 const periodeBaru=k=>D.tagihan.some(t=>t.klien===k.id&&t.terap==="ya"&&t.dari&&t.dari>(k.skdTgl||""));
 // fasilitas per paket (bawaan: Basic sedikit, Silver lengkap) — bisa diubah di Pengaturan
