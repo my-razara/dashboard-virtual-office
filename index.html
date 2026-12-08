@@ -1375,7 +1375,7 @@ function impBuild(){
     o._warn=[o.mulai||String(get(r,"mulai")).trim()===""?"":"tgl mulai tak terbaca",get(r,"habis")!==""&&!o.habis&&M.habis!=null?"tgl berakhir tak terbaca":"",!o.mulai&&!o.habis?"masa sewa kosong":""].filter(Boolean).join(", ");
     out.push(o)})});
   // nama sama di beberapa baris/sheet → pakai yang masa sewanya paling baru
-  const best={};out.forEach(o=>{const key=norm(o.perusahaan||o.nama);if(!key){o._err="nama kosong";return}const b=best[key],v=o.habis||o.mulai||"";if(!b||v>(b.habis||b.mulai||""))best[key]=o});
+  const best={};out.forEach(o=>{const key=norm(o.perusahaan||o.nama);if(!key){o._err="nama kosong";return}const b=best[key],v=o.habis||o.mulai||"";if(!b||v>=(b.habis||b.mulai||""))best[key]=o});
   out.forEach(o=>{if(o._err)return;const key=norm(o.perusahaan||o.nama);if(best[key]!==o){o._err="dobel (dipakai data lebih baru)";return}
     const ex=ada[key];if(ex){const F2=[["nama","kontak"],["wa","WA"],["email","email"],["npwp","NPWP"],["harga","harga"],["skd","no. domisili"],["jabatan","jabatan"],["paket","paket"],["ktp","KTP"],["alKtp","alamat KTP"],["kel","kel"],["kec","kec"],["kota","kota"],["alKantor","alamat kantor"],["sc","status code"],["agen","agen"]].filter(([f])=>o[f]&&(IMP.ow?String(o[f])!==String(ex[f]==null?"":ex[f]):!ex[f]&&!N(ex[f]))).map(x=>x[1]);
       if(IMP.ow?((o.mulai&&o.mulai!==ex.mulai)||(o.habis&&o.habis!==ex.habis)):(!ex.mulai&&!ex.habis&&(o.mulai||o.habis)))F2.unshift("masa sewa");o._upd=F2.length?"melengkapi: "+F2.join(", "):"";if(!F2.length)o._err="sudah ada, tidak ada yang baru"}});
