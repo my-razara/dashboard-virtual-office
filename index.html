@@ -1340,7 +1340,7 @@ function impParse(name){
 }
 function impGuess(sh){const head=(sh.rows[sh.hr]||[]).map(c=>norm(c)),used={};sh.map={};
   IMPF.forEach(([k,,re])=>{const i=head.findIndex((h,j)=>h&&!used[j]&&re.test(h));if(i>=0){sh.map[k]=i;used[i]=1}})}
-const impOkSheet=sh=>sh.map.perusahaan!=null||sh.map.nama!=null;
+const impOkSheet=sh=>(sh.map.perusahaan!=null||sh.map.nama!=null)&&Object.keys(sh.map).length>=4;
 const impActive=()=>IMP.sel==="all"?IMP.sheets.filter(impOkSheet):[IMP.sheets[IMP.sel]];
 const impCur=()=>IMP.sel==="all"?null:IMP.sheets[IMP.sel];
 function impBuild(){
