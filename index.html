@@ -794,7 +794,8 @@ function openKlien(id){
 
 /* ---------- Surat ---------- */
 const sJ=s=>esc(s.jenis)+(N(s.jml)>1?" ×"+N(s.jml):"");
-const sTag=s=>s.status==="menunggu"?`<span class="t ${sDays(s)>7?"bad":"w"}">menunggu ${sDays(s)?sDays(s)+" hari":"(hari ini)"}</span>`:s.status==="diambil"?`<span class="t ok">diambil</span>`:`<span class="t ok">diteruskan</span>`;
+const SJT=7;   // batas ambil surat/paket: 7 hari sejak datang
+const sTag=s=>s.status==="menunggu"?`<span class="t ${sDays(s)>SJT?"bad":"w"}">Aktif · ${sDays(s)>SJT?"lewat jatuh tempo "+(sDays(s)-SJT)+" hari":"jatuh tempo "+fmtDs(addD(s.tgl,SJT))}</span>`:s.status==="diambil"?`<span class="t ok">diambil</span>`:`<span class="t ok">diteruskan</span>`;
 function rSurat(){
   const all=D.surat.filter(s=>inLok(kById(s.klien))),q=norm(sQ);
   let L=all.filter(s=>sFil==="semua"||(sFil==="menunggu"?s.status==="menunggu":s.status!=="menunggu"));
