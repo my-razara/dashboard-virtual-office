@@ -113,7 +113,7 @@ function route_(q) {
     case 'upload': return upload(q.token, q.name, q.mime, q.data);
     case 'kontrak': return kontrak(q.token, q.id, q.rec || {});
     case 'cek': return cek(q.k);
-    case 'importKlien': return importKlien(q.token, q.rows);
+    case 'importKlien': return importKlien(q.token, q.rows, q.timpa);
   }
   throw new Error('UNKNOWN');
 }
@@ -589,7 +589,7 @@ function cek(kode) {
 }
 
 // import data klien lama dari Excel (sudah dipetakan & dibersihkan di aplikasi)
-function importKlien(token, rows) {
+function importKlien(token, rows, timpa) {
   const u = who_(token); writer_(u);
   if (!Array.isArray(rows) || !rows.length) throw new Error('Tidak ada data untuk di-import');
   if (rows.length > 2000) throw new Error('Maksimal 2000 baris sekali import');
@@ -607,10 +607,10 @@ function importKlien(token, rows) {
       const k = ada[key];
       if (k) {   // klien sudah ada (mis. masuk dari Prospek) → lengkapi kolom yang masih kosong saja
         const pt = {};
-        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor', 'sc', 'agen'].forEach(f => { if (!isi(k[f]) && isi(o[f])) pt[f] = o[f]; });
-        if (!isi(k.skd) && r.skd) pt.skd = String(r.skd).slice(0, 60);
-        if (!isi(k.harga) && isi(o.harga)) { pt.harga = o.harga; pt.ppn = o.ppn || 'ya'; }
-        if (!isi(k.mulai) && !isi(k.habis)) {
+        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor', 'sc', 'agen'].forEach(f => { if ((timpa || !isi(k[f])) && isi(o[f]) && String(o[f]) !== String(k[f] == null ? '' : k[f])) pt[f] = o[f]; });
+        if ((timpa || !isi(k.skd)) && r.skd && String(r.skd) !== String(k.skd || '')) pt.skd = String(r.skd).slice(0, 60);
+        if ((timpa || !isi(k.harga)) && isi(o.harga) && Number(o.harga) !== Number(k.harga || 0)) { pt.harga = o.harga; pt.ppn = o.ppn || 'ya'; }
+        if (timpa ? (isi(o.mulai) || isi(r.habis)) : (!isi(k.mulai) && !isi(k.habis))) {
           if (isi(o.mulai)) pt.mulai = o.mulai;
           if (isi(o.lama)) pt.lama = o.lama;
           const h = isD_(r.habis) ? r.habis : habisOf_(o.mulai, o.lama);

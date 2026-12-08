@@ -1331,8 +1331,8 @@ function impBuild(){
   // nama sama di beberapa baris/sheet → pakai yang masa sewanya paling baru
   const best={};out.forEach(o=>{const key=norm(o.perusahaan||o.nama);if(!key){o._err="nama kosong";return}const b=best[key],v=o.habis||o.mulai||"";if(!b||v>(b.habis||b.mulai||""))best[key]=o});
   out.forEach(o=>{if(o._err)return;const key=norm(o.perusahaan||o.nama);if(best[key]!==o){o._err="dobel (dipakai data lebih baru)";return}
-    const ex=ada[key];if(ex){const F2=[["nama","kontak"],["wa","WA"],["email","email"],["npwp","NPWP"],["harga","harga"],["skd","no. domisili"]].filter(([f])=>!ex[f]&&!N(ex[f])&&o[f]).map(x=>x[1]);
-      if(!ex.mulai&&!ex.habis&&(o.mulai||o.habis))F2.unshift("masa sewa");o._upd=F2.length?"melengkapi: "+F2.join(", "):"";if(!F2.length)o._err="sudah ada, tidak ada yang baru"}});
+    const ex=ada[key];if(ex){const F2=[["nama","kontak"],["wa","WA"],["email","email"],["npwp","NPWP"],["harga","harga"],["skd","no. domisili"],["jabatan","jabatan"],["paket","paket"],["ktp","KTP"],["alKtp","alamat KTP"],["kel","kel"],["kec","kec"],["kota","kota"],["alKantor","alamat kantor"],["sc","status code"],["agen","agen"]].filter(([f])=>o[f]&&(IMP.ow?String(o[f])!==String(ex[f]==null?"":ex[f]):!ex[f]&&!N(ex[f]))).map(x=>x[1]);
+      if(IMP.ow?((o.mulai&&o.mulai!==ex.mulai)||(o.habis&&o.habis!==ex.habis)):(!ex.mulai&&!ex.habis&&(o.mulai||o.habis)))F2.unshift("masa sewa");o._upd=F2.length?"melengkapi: "+F2.join(", "):"";if(!F2.length)o._err="sudah ada, tidak ada yang baru"}});
   return out;
 }
 function impPaint(){
@@ -1347,7 +1347,8 @@ function impPaint(){
     ${cur?`<label class="f">Baris judul kolom<input type="number" min="1" value="${cur.hr+1}" data-imphr style="width:90px"></label>`:""}<span class="sp"></span><button class="btn sm" type="button" data-impreset>Ganti file</button></div>`;
   if(cur)h+=`<details${Object.keys(cur.map).length<3?" open":""}><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">Pencocokan kolom (${Object.keys(cur.map).length} cocok)</summary><div class="mb" style="padding:0 0 10px">${IMPF.map(([k,l])=>`<label class="f">${l}${sel(k)}</label>`).join("")}</div></details>`;
   else h+=`<details><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">Sheet yang dibaca</summary><table class="tb" style="margin-bottom:10px"><thead><tr><th>Sheet</th><th>Baris judul</th><th>Kolom cocok</th><th class="r">Baris data</th></tr></thead><tbody>${IMP.sheets.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.hr+1}</td><td>${impOkSheet(x)?Object.keys(x.map).length+" kolom":`<span class="t m">dilewati — kolom nama perusahaan tidak ketemu</span>`}</td><td class="r">${impOkSheet(x)?L.filter(o=>o._sh===x.name).length:"–"}</td></tr>`).join("")}</tbody></table><p class="hint" style="margin:-4px 0 10px">Kalau ada sheet yang salah baca, pilih sheet itu di atas untuk atur kolomnya. Nama yang muncul di beberapa sheet dipakai yang masa sewanya paling baru.</p></details>`;
-  h+=`<div class="banner${L.length-ok.length?" w":""}" style="margin:0 0 8px">${ok.length-nUpd} klien baru${nUpd?` · ${nUpd} klien yang sudah ada dilengkapi (kolom yang masih kosong saja)`:""}${L.length-ok.length?` · ${L.length-ok.length} dilewati (nama kosong / dobel / tidak ada yang baru)`:""}${ok.filter(o=>o._warn).length?` · ${ok.filter(o=>o._warn).length} perlu dicek tanggalnya`:""}</div>
+  h+=`<label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;font-weight:600"><input type="checkbox" data-impow${IMP.ow?" checked":""}> Timpa data lama yang beda (masa sewa, harga, status code, agen, NPWP, dll)</label>`;
+  h+=`<div class="banner${L.length-ok.length?" w":""}" style="margin:0 0 8px">${ok.length-nUpd} klien baru${nUpd?` · ${nUpd} klien yang sudah ada dilengkapi (kolom kosong saja, atau ditimpa kalau dicentang)`:""}${L.length-ok.length?` · ${L.length-ok.length} dilewati (nama kosong / dobel / tidak ada yang baru)`:""}${ok.filter(o=>o._warn).length?` · ${ok.filter(o=>o._warn).length} perlu dicek tanggalnya`:""}</div>
     <div class="tw" style="max-height:44vh;overflow:auto"><table class="tb"><thead><tr><th>Perusahaan</th><th>Kontak</th><th>Paket · lokasi</th><th>Mulai – berakhir</th><th class="r">Harga</th><th></th></tr></thead><tbody>
     ${L.slice(0,300).map(o=>`<tr style="${o._err?"opacity:.5":""}"><td><b>${esc(o.perusahaan||"–")}</b><small>${esc([cur?"":o._sh,o.npwp].filter(Boolean).join(" · "))}</small></td><td>${esc(o.nama)}<small>${esc(o.wa)}</small></td><td>${esc(o.paket||"–")}<small>${esc(o._lok)}</small></td><td>${o.mulai?fmtD(o.mulai):"?"} – ${o.habis?fmtD(o.habis):"?"}<small>${lamaTxt(o.lama)}</small></td><td class="r">${o.harga?fN(o.harga):"–"}<small>${o.ppn==="tidak"?"tanpa PPN":"+PPN"}</small></td><td>${o._err?`<span class="t m">${o._err}</span>`:o._upd?`<span class="t b">${esc(o._upd)}</span>`:o._warn?`<span class="t w">${esc(o._warn)}</span>`:`<span class="t ok">OK</span>`}</td></tr>`).join("")}</tbody></table></div>${L.length>300?`<p class="note">Menampilkan 300 dari ${L.length} baris.</p>`:""}`;
   b.innerHTML=h;
@@ -1360,7 +1361,7 @@ async function impFile(f){
 async function impGo(){
   const ok=impBuild().filter(o=>!o._err).map(o=>{const r=Object.assign({},o);delete r._err;delete r._warn;delete r._lok;delete r._sh;delete r._upd;if(!r.lama)r.lama="";return r});if(!ok.length)return;
   const g=$("#impGo");g.disabled=true;let tot={masuk:0,lengkap:0,dobel:0,gagal:0};
-  try{for(let i=0;i<ok.length;i+=250){g.textContent=`Mengimport… ${Math.min(i+250,ok.length)}/${ok.length}`;const r=await call("importKlien",{rows:ok.slice(i,i+250)});tot.masuk+=r.masuk;tot.lengkap+=N(r.lengkap);tot.dobel+=r.dobel;tot.gagal+=r.gagal}
+  try{for(let i=0;i<ok.length;i+=250){g.textContent=`Mengimport… ${Math.min(i+250,ok.length)}/${ok.length}`;const r=await call("importKlien",{rows:ok.slice(i,i+250),timpa:IMP.ow?1:0});tot.masuk+=r.masuk;tot.lengkap+=N(r.lengkap);tot.dobel+=r.dobel;tot.gagal+=r.gagal}
     $("#impDlg").close();toast(`${tot.masuk} klien baru${tot.lengkap?", "+tot.lengkap+" dilengkapi":""}${tot.dobel?", "+tot.dobel+" sudah ada":""}${tot.gagal?", "+tot.gagal+" gagal":""}`);await load();kFil="semua";setView("klien")}
   catch(e){toast(e.message);g.disabled=false;g.textContent=`Import ${ok.length} baris`}
 }
@@ -1663,6 +1664,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.matches("[data-impfile]")&&t.files[0]){impFile(t.files[0]);return}
+  if(t.matches("[data-impow]")){IMP.ow=t.checked;impPaint();return}
   if(t.matches("[data-impsheet]")){IMP.sel=t.value==="all"?"all":+t.value;impPaint();return}
   if(t.matches("[data-imphr]")){const c=impCur();c.hr=Math.max(0,(+t.value||1)-1);impGuess(c);impPaint();return}
   if(t.matches("[data-impmap]")){const c=impCur(),k=t.dataset.impmap;if(t.value==="")delete c.map[k];else c.map[k]=+t.value;impPaint();return}
