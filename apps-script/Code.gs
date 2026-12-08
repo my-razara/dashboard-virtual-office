@@ -281,7 +281,6 @@ function sync_(token, force) {
       if (have[p.id]) {   // sudah terhubung → perbarui info pembayaran (DP → lunas) dari Prospek
         const k = have[p.id], o = {};
         if (k.proInfo !== info) o.proInfo = info;
-        if (!k.agen && p.pic) o.agen = p.pic;
         const mk = mulaiPro_(p);   // klien baru: mulai kontrak = tanggal bayar di Prospek, lama 1 tahun (bisa diubah)
         if (k.status === 'baru' && !k.mulai && mk) { o.mulai = mk; o.lama = 12; o.habis = habisOf_(mk, 12); o.status = 'aktif'; }
         if (Object.keys(o).length) { o.diubah = now_(); write_('klien', o, k._row); n++; }
@@ -290,7 +289,7 @@ function sync_(token, force) {
       const ada = byName[norm_(p.perusahaan || p.nama)];
       if (ada) {   // sudah ada (mis. dari import Excel / input manual) → cukup dihubungkan, isi yang masih kosong
         const o = { proId: p.id, proInfo: info, diubah: now_() };
-        if (!ada.agen && p.pic) o.agen = p.pic; if (!ada.wa && p.wa) o.wa = p.wa; if (!ada.email && p.email) o.email = p.email; if (!ada.nama && p.nama) o.nama = p.nama;
+        if (!ada.wa && p.wa) o.wa = p.wa; if (!ada.email && p.email) o.email = p.email; if (!ada.nama && p.nama) o.nama = p.nama;
         if (!Number(ada.harga) && Number(p.harga)) { o.harga = Number(p.harga); o.ppn = p.ppn || 'ya'; }
         write_('klien', o, ada._row); delete byName[norm_(p.perusahaan || p.nama)]; n++; return;
       }
@@ -299,7 +298,7 @@ function sync_(token, force) {
       const t = now_();
       baru.push({
         id: uid_(), perusahaan: p.perusahaan || p.nama || '', nama: p.nama || '', wa: p.wa || '', email: p.email || '',
-        lokasi: L.id || '', paket: paket, harga: Number(p.harga) || '', ppn: p.ppn || 'ya', agen: p.pic || '',
+        lokasi: L.id || '', paket: paket, harga: Number(p.harga) || '', ppn: p.ppn || 'ya',
         mulai: mulaiPro_(p), lama: mulaiPro_(p) ? 12 : '', habis: mulaiPro_(p) ? habisOf_(mulaiPro_(p), 12) : '', status: mulaiPro_(p) ? 'aktif' : 'baru',
         catatan: '', sumber: 'prospek', proId: p.id, proInfo: info, dibuat: t, diubah: t, oleh: 'Prospek'
       });
