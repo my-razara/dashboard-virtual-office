@@ -686,7 +686,7 @@ function rDash(){
   for(let i=1;i<=12;i++){const ym=Y+"-"+pad(i);if(ym>cm)break;const me=isoD(new Date(Date.UTC(+Y,i,0))),x=dMetrics(ym+"-01",me);
     const akt=K.filter(q=>q.mulai&&q.mulai<=me&&q.habis&&q.habis>=me).length;ms.push({l:BLN[i-1],s:x.sewa,r:x.ruang,b:x.baru.length,akt})}
   const mx=Math.max(1,...ms.map(x=>x.s+x.r)),ma=Math.max(1,...ms.map(x=>x.akt)),W=600,H=190,cw=(W-40)/12;
-  const bars=ms.map((x,i)=>{const cx=30+i*cw+cw/2,hs=x.s/mx*140,hr=x.r/mx*140,bw=Math.min(22,cw-10);
+  const bars=ms.map((x,i)=>{const cx=30+i*cw+cw/2,hs=Math.max(0,x.s/mx*140),hr=Math.max(0,x.r/mx*140),bw=Math.min(22,cw-10);
     return `<rect x="${cx-bw/2}" y="${165-hs}" width="${bw}" height="${hs}" rx="3" fill="#0F8B8D"><title>${x.l}: sewa ${rp(x.s)}</title></rect><rect x="${cx-bw/2}" y="${165-hs-hr}" width="${bw}" height="${hr}" rx="3" fill="#E8A33B"><title>${x.l}: ruang meeting ${rp(x.r)}</title></rect>
       <circle cx="${cx}" cy="${165-x.akt/ma*140}" r="3.5" fill="#3B47D9"><title>${x.l}: ${x.akt} klien aktif</title></circle><text x="${cx}" y="182" text-anchor="middle" font-size="10" fill="var(--ink-3)">${x.l}</text>`}).join("");
   const line=ms.map((x,i)=>`${30+i*cw+cw/2},${165-x.akt/ma*140}`).join(" ");
