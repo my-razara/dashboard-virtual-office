@@ -1375,9 +1375,11 @@ function impBuild(){
     o._warn=[o.mulai||String(get(r,"mulai")).trim()===""?"":"tgl mulai tak terbaca",get(r,"habis")!==""&&!o.habis&&M.habis!=null?"tgl berakhir tak terbaca":"",!o.mulai&&!o.habis?"masa sewa kosong":""].filter(Boolean).join(", ");
     out.push(o)})});
   // nama sama di beberapa baris/sheet → pakai yang masa sewanya paling baru
-  const best={};out.forEach(o=>{const key=norm(o.perusahaan||o.nama);if(!key){o._err="nama kosong";return}const b=best[key],v=o.habis||o.mulai||"";if(!b||v>=(b.habis||b.mulai||""))best[key]=o});
+  const sc=o=>["nama","wa","email","npwp","jabatan","sc","agen","ktp","alKtp","kel","kec","kota","alKantor","skd","harga","paket"].filter(f=>o[f]).length;
+  const best={};out.forEach(o=>{const key=norm(o.perusahaan||o.nama);if(!key){o._err="nama kosong";return}const b=best[key],v=o.habis||o.mulai||"",bv=b?(b.habis||b.mulai||""):"";if(!b||v>bv||(v===bv&&sc(o)>=sc(b)))best[key]=o});
   out.forEach(o=>{if(o._err)return;const key=norm(o.perusahaan||o.nama);if(best[key]!==o){o._err="dobel (dipakai data lebih baru)";return}
     const ex=ada[key];if(ex){const F2=[["nama","kontak"],["wa","WA"],["email","email"],["npwp","NPWP"],["harga","harga"],["skd","no. domisili"],["jabatan","jabatan"],["paket","paket"],["ktp","KTP"],["alKtp","alamat KTP"],["kel","kel"],["kec","kec"],["kota","kota"],["alKantor","alamat kantor"],["sc","status code"],["agen","agen"]].filter(([f])=>o[f]&&(IMP.ow?String(o[f])!==String(ex[f]==null?"":ex[f]):!ex[f]&&!N(ex[f]))).map(x=>x[1]);
+      if(IMP.ow&&!o.agen&&ex.agen)F2.push("kosongkan agen");
       if(IMP.ow?((o.mulai&&o.mulai!==ex.mulai)||(o.habis&&o.habis!==ex.habis)):(!ex.mulai&&!ex.habis&&(o.mulai||o.habis)))F2.unshift("masa sewa");o._upd=F2.length?"melengkapi: "+F2.join(", "):"";if(!F2.length)o._err="sudah ada, tidak ada yang baru"}});
   IMP.hist=out.filter(o=>o._err!=="nama kosong").map(o=>({pt:o.perusahaan||o.nama,npwp:o.npwp,nama:o.nama,jabatan:o.jabatan,email:o.email,wa:o.wa,paket:o.paket,harga:o.harga,mulai:o.mulai,habis:o.habis,lama:o.lama,sc:o.sc,agen:o.agen,ktp:o.ktp,alKtp:o.alKtp,kel:o.kel,kec:o.kec,kota:o.kota,alKantor:o.alKantor,skd:o.skd}));
   return out;

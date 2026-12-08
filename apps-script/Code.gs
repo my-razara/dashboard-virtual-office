@@ -683,6 +683,7 @@ function importKlien(token, rows, timpa) {
       if (k) {   // klien sudah ada (mis. masuk dari Prospek) → lengkapi kolom yang masih kosong saja
         const pt = {};
         ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor', 'sc', 'agen'].forEach(f => { if ((timpa || !isi(k[f])) && isi(o[f]) && String(o[f]) !== String(k[f] == null ? '' : k[f])) pt[f] = o[f]; });
+        if (timpa && !isi(o.agen) && isi(k.agen)) pt.agen = '';   // samakan persis dengan file: agen kosong di file → dikosongkan
         if ((timpa || !isi(k.skd)) && r.skd && String(r.skd) !== String(k.skd || '')) pt.skd = String(r.skd).slice(0, 60);
         if ((timpa || !isi(k.harga)) && isi(o.harga) && Number(o.harga) !== Number(k.harga || 0)) { pt.harga = o.harga; pt.ppn = o.ppn || 'ya'; }
         if (timpa ? (isi(o.mulai) || isi(r.habis)) : (!isi(k.mulai) && !isi(k.habis))) {
