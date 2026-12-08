@@ -209,6 +209,18 @@ function write_(k, o, row) {
   return r;
 }
 
+// tulis banyak baris sekaligus (1 kali baca + 1 kali tulis) — jauh lebih cepat daripada write_ per baris
+function writeMany_(k, ups) {
+  if (!ups.length) return;
+  const sh = ss_().getSheetByName(SH[k]), nc = sh.getLastColumn(), last = sh.getLastRow();
+  if (last < 2) return;
+  const head = sh.getRange(1, 1, 1, nc).getValues()[0].map(String);
+  const rng = sh.getRange(2, 1, last - 1, nc), vals = rng.getValues();
+  ups.forEach(u => { const r = vals[u.row - 2]; if (!r) return; F[k].forEach(f => { const i = head.indexOf(f[1]); if (i >= 0 && u.o[f[0]] !== undefined) r[i] = u.o[f[0]]; }); });
+  F[k].forEach(f => { if (TXT[f[0]]) { const i = head.indexOf(f[1]); if (i >= 0) sh.getRange(2, i + 1, last - 1, 1).setNumberFormat('@'); } });
+  rng.setValues(vals);
+}
+
 function readSet_() {
   const sh = ss_().getSheetByName(SH.set), o = JSON.parse(JSON.stringify(DEF_SET));
   if (!sh || sh.getLastRow() < 2) return o;
@@ -611,7 +623,7 @@ function importKontrak(token, rows, timpa) {
     const ada = {}, kl = {}; let mx = 0, up = 0;
     read_('kon').forEach(c => { ada[konKey_(c.pt, c.mulai, c.habis)] = c; mx = Math.max(mx, Number(c.urut) || 0); });
     read_('klien').forEach(k => { kl[norm_(k.perusahaan || k.nama)] = k.id; });
-    const t = now_(), list = []; let dup = 0, bad = 0;
+    const t = now_(), list = [], ups = []; let dup = 0, bad = 0;
     rows.forEach(r => {
       const pt = String(r.pt || '').trim().slice(0, 300);
       if (!pt) { bad++; return; }
@@ -625,12 +637,13 @@ function importKontrak(token, rows, timpa) {
       });
       const key = konKey_(pt, o.mulai, o.habis), c = ada[key];
       if (c) {
-        if (timpa && c._row) { const pt2 = {}; KON_F_.forEach(f => { if (o[f] !== '' && o[f] !== 0 && String(o[f]) !== String(c[f])) pt2[f] = o[f]; }); if (Object.keys(pt2).length) { write_('kon', pt2, c._row); up++; return; } }
+        if (timpa && c._row) { const pt2 = {}; KON_F_.forEach(f => { if (o[f] !== '' && o[f] !== 0 && String(o[f]) !== String(c[f])) pt2[f] = o[f]; }); if (Object.keys(pt2).length) { ups.push({ row: c._row, o: pt2 }); up++; return; } }
         dup++; return;
       }
       o.id = uid_(); o.klien = kl[norm_(pt)] || ''; o.urut = ++mx; o.tgl = o.mulai || ''; o.versi = ''; o.skd = String(r.skd || '').slice(0, 60); o.dibuat = t; o.oleh = u.name; o.sumber = 'import';
       ada[key] = o; list.push(o);
     });
+    writeMany_('kon', ups);
     appendMany_('kon', list);
     let nm = 0; rows.forEach(r => { const m = String(r.skd || '').trim().match(/^\D*(\d+)/), n = m ? parseInt(m[1], 10) : 0; if (n > nm && n < 1e7) nm = n; });
     const set = readSet_(); if (nm > (Number(set.skd.last) || 0)) { set.skd.last = nm; writeSet_(ss_().getSheetByName(SH.set), set); }   // nomor kontrak berikutnya lanjut dari nomor terbesar di data
@@ -658,7 +671,7 @@ function importKlien(token, rows, timpa) {
   const set = readSet_(), lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     const have = {}, ada = {}; read_('klien').forEach(k => { ada[norm_(k.perusahaan || k.nama)] = k; });
-    const lok = set.lokasi || [], t = now_(), list = []; let dup = 0, bad = 0, upd = 0;
+    const lok = set.lokasi || [], t = now_(), list = [], ups = []; let dup = 0, bad = 0, upd = 0;
     const isi = v => v !== '' && v != null && !(typeof v === 'number' && !v);
     rows.forEach(r => {
       let o;
@@ -679,7 +692,7 @@ function importKlien(token, rows, timpa) {
           if (h) { pt.habis = h; if (k.status === 'baru') pt.status = 'aktif'; }
         }
         if (r.status === 'berhenti' && k.status !== 'berhenti') pt.status = 'berhenti';
-        if (Object.keys(pt).length) { pt.diubah = t; pt.oleh = u.name; write_('klien', pt, k._row); upd++; } else dup++;
+        if (Object.keys(pt).length) { pt.diubah = t; pt.oleh = u.name; ups.push({ row: k._row, o: pt }); upd++; } else dup++;
         return;
       }
       const L = lok.find(l => l.id === o.lokasi) || lok.find(l => norm_(l.n) === norm_(r.lokasi)) || lok[0] || {};
@@ -691,6 +704,7 @@ function importKlien(token, rows, timpa) {
       o.dibuat = t; o.diubah = t;
       list.push(o);
     });
+    writeMany_('klien', ups);
     appendMany_('klien', list);
     const mx = skdMax_();   // nomor surat domisili dari data lama → nomor baru melanjutkan
     if (mx > (Number(set.skd.last) || 0)) { set.skd.last = mx; writeSet_(ss_().getSheetByName(SH.set), set); }

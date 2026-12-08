@@ -1359,7 +1359,7 @@ const impCur=()=>IMP.sel==="all"?null:IMP.sheets[IMP.sel];
 function impBuild(){
   const ada={};D.klien.forEach(k=>ada[norm(kNm(k))]=k);
   const pk=S().paket.map(p=>p.n),lk=S().lokasi,out=[];
-  impActive().forEach(sh=>{const M=sh.map,get=(r,k)=>{const v=M[k]==null?"":r[M[k]];return typeof v==="string"&&/^#(N\/A|REF!|VALUE!|NAME\?|DIV\/0!|NUM!)/.test(v.trim())?"":v};
+  impActive().forEach(sh=>{const M=sh.map,get=(r,k)=>{const v=M[k]==null?"":r[M[k]];if(typeof v==="string"&&/^#(N\/A|REF!|VALUE!|NAME\?|DIV\/0!|NUM!)/.test(v.trim()))return "";if((v===0||String(v).trim()==="0"||String(v).trim()==="-")&&["agen","sc","jabatan","ktp","alKtp","kel","kec","kota","alKantor","email","npwp","nama","catatan"].includes(k))return "";return v};
     sh.rows.slice(sh.hr+1).forEach(r=>{
     const o={perusahaan:String(get(r,"perusahaan")).trim(),nama:String(get(r,"nama")).trim(),jabatan:String(get(r,"jabatan")).trim(),wa:pWa(get(r,"wa")),email:String(get(r,"email")).trim(),npwp:String(get(r,"npwp")).trim(),
       ktp:String(get(r,"ktp")).replace(/\.0+$/,"").trim(),alKtp:String(get(r,"alKtp")).trim(),kel:String(get(r,"kel")).trim(),kec:String(get(r,"kec")).trim(),kota:String(get(r,"kota")).trim(),alKantor:String(get(r,"alKantor")).trim(),sc:String(get(r,"sc")).trim().toUpperCase(),agen:String(get(r,"agen")).trim(),
@@ -1412,7 +1412,7 @@ async function impGo(){
     let hk=0,hMsg="";const HS=IMP.hist||[];
     try{for(let i=0;i<HS.length;i+=500){g.textContent=`Riwayat kontrak… ${Math.min(i+500,HS.length)}/${HS.length}`;const r=await call("importKontrak",{rows:HS.slice(i,i+500),timpa:IMP.ow?1:0});hk+=N(r.masuk)+N(r.update)}hMsg=`, ${hk} riwayat kontrak`}catch(e){hMsg=" (riwayat kontrak gagal: "+(e.message||"deploy Apps Script terbaru dulu")+")"}
     $("#impDlg").close();toast(`${tot.masuk} klien baru${tot.lengkap?", "+tot.lengkap+" dilengkapi":""}${tot.dobel?", "+tot.dobel+" sudah ada":""}${tot.gagal?", "+tot.gagal+" gagal":""}${hMsg}`);KONL=0;await load();kFil="semua";setView("klien")}
-  catch(e){toast(e.message);g.disabled=false;g.textContent=`Import ${ok.length} baris`}
+  catch(e){toast(e.message);g.disabled=false;g.textContent=`Import ${ok.length} baris`;$("#impBody").insertAdjacentHTML("afterbegin",`<div class="banner w" style="margin:0 0 8px"><b>Import terhenti:</b> ${esc(e.message||"error")}. Sebagian data mungkin sudah masuk. Klik Import lagi untuk melanjutkan — aman, tidak akan dobel.</div>`)}
 }
 async function impTemplate(){
   try{await loadXLSX();const head=["Nama Perusahaan","Nama Perwakilan","Jabatan","Telp / WhatsApp","Email","NPWP","Lokasi","Paket","Tanggal Mulai","Tanggal Berakhir","Jangka Waktu","Harga Sewa (sebelum PPN)","PPN (ya/tidak)","No Surat Domisili","Catatan"];
