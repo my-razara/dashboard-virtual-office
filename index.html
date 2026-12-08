@@ -1246,9 +1246,9 @@ async function cetakKontrak(k,o){
 /* ---------- import klien dari Excel (data lama) ---------- */
 const IMPF=[ // kunci, label, pola judul kolom
   ["perusahaan","Nama perusahaan *",/perusahaan|nama pt|^pt$|company|badan usaha|^klien$|^client$|nama klien|nama usaha/],
-  ["nama","Nama perwakilan / kontak",/perwakilan|kontak|contact|^pic$|direktur|pemilik|^nama$|penanggung/],
+  ["nama","Nama perwakilan / kontak",/perwakilan|kontak|contact|^pic$|direktur|pemilik|^nama$|penanggung|nama klien/],
   ["jabatan","Jabatan",/jabatan|posisi|position/],
-  ["wa","Telp / WhatsApp",/whats|^wa|telp|telepon|^hp|no\.? ?hp|phone|handphone/],
+  ["wa","Telp / WhatsApp",/whats|^wa|telp|tlp|telepon|^hp|no\.? ?hp|phone|handphone|\bwa$/],
   ["email","Email",/e-?mail/],
   ["npwp","NPWP",/npwp/],
   ["lokasi","Lokasi",/lokasi|gedung|cabang|location/],
@@ -1259,7 +1259,14 @@ const IMPF=[ // kunci, label, pola judul kolom
   ["harga","Harga sewa (sebelum PPN)",/harga|nominal|biaya sewa|price|^sewa$/],
   ["ppn","PPN",/ppn|pajak/],
   ["skd","No. surat domisili",/domisili|no\.? ?surat|skd/],
-  ["catatan","Catatan",/catatan|keterangan|note|ket\b/],
+  ["catatan","Catatan",/catatan|keterangan|note|(^|[\s.])ket\b/],
+  ["ktp","NIK KTP / Paspor",/nik|ktp|paspor/],
+  ["alKtp","Alamat KTP",/alamat.*ktp|ktp.*alamat/],
+  ["kel","Kelurahan",/^kel(urahan)?\.?$/],
+  ["kec","Kecamatan",/^kec(amatan)?\.?$/],
+  ["kota","Kota / Kabupaten",/^kota/],
+  ["alKantor","Alamat kantor operasional",/alamat.*(kantor|operasional)/],
+  ["sc","Status code",/status ?code|^code$/],
   ["status","Status",/status/]];
 const BLNP={jan:1,januari:1,january:1,feb:2,februari:2,february:2,mar:3,maret:3,march:3,apr:4,april:4,mei:5,may:5,jun:6,juni:6,june:6,jul:7,juli:7,july:7,agu:8,agt:8,ags:8,agustus:8,aug:8,august:8,sep:9,sept:9,september:9,okt:10,oct:10,oktober:10,october:10,nov:11,november:11,des:12,dec:12,desember:12,december:12};
 const iso3=(y,m,d)=>{y=+y;if(y<100)y+=2000;if(!(m>=1&&m<=12&&d>=1&&d<=31))return "";const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1?t.toISOString().slice(0,10):""};
@@ -1298,6 +1305,7 @@ function impBuild(){
   impActive().forEach(sh=>{const M=sh.map,get=(r,k)=>M[k]==null?"":r[M[k]];
     sh.rows.slice(sh.hr+1).forEach(r=>{
     const o={perusahaan:String(get(r,"perusahaan")).trim(),nama:String(get(r,"nama")).trim(),jabatan:String(get(r,"jabatan")).trim(),wa:pWa(get(r,"wa")),email:String(get(r,"email")).trim(),npwp:String(get(r,"npwp")).trim(),
+      ktp:String(get(r,"ktp")).replace(/\.0+$/,"").trim(),alKtp:String(get(r,"alKtp")).trim(),kel:String(get(r,"kel")).trim(),kec:String(get(r,"kec")).trim(),kota:String(get(r,"kota")).trim(),alKantor:String(get(r,"alKantor")).trim(),sc:String(get(r,"sc")).trim().toUpperCase(),
       catatan:String(get(r,"catatan")).trim(),skd:String(get(r,"skd")).replace(/^no\s*[:.]?\s*/i,"").trim(),_sh:sh.name};
     if(!(o.perusahaan||o.nama||o.wa))return;
     const pkRaw=String(get(r,"paket")).trim();o.paket=pk.find(x=>norm(x)===norm(pkRaw))||pk.find(x=>norm(pkRaw).includes(norm(x)))||pkRaw;
@@ -1376,7 +1384,11 @@ function openEd(kind,rec){
       <label class="f" id="lamaXL" hidden>Jumlah bulan<input type="number" min="1" max="120" name="lamaX" value="${esc(r.lama||"")}"></label>
       <label class="f">Habis sewa<input type="date" name="habis" value="${esc(r.habis||"")}"><span class="hint">Otomatis dari mulai + lama. Boleh diubah manual.</span></label>
       ${r.id?`<label class="f">Status<select name="status">${opt([["aktif","Aktif"],["berhenti","Berhenti (tidak perpanjang)"]].concat(r.status==="baru"?[["baru","Baru (belum lengkap)"]]:[]),r.status==="baru"&&r.habis?"aktif":r.status)}</select></label>`:""}
-      <label class="f full">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label>
+      <label class="f">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label><label class="f">Jabatan perwakilan<input name="jabatan" value="${esc(r.jabatan||"")}" maxlength="80" placeholder="mis. Direktur"></label>
+      <label class="f">NIK KTP / Paspor<input name="ktp" inputmode="numeric" value="${esc(r.ktp||"")}" maxlength="20"></label><label class="f">Alamat KTP (jalan, no, RT/RW)<input name="alKtp" value="${esc(r.alKtp||"")}" maxlength="200"></label>
+      <label class="f">Kelurahan<input name="kel" value="${esc(r.kel||"")}" maxlength="80"></label><label class="f">Kecamatan<input name="kec" value="${esc(r.kec||"")}" maxlength="80"></label>
+      <label class="f full">Kota / Kabupaten<input name="kota" value="${esc(r.kota||"")}" maxlength="80"></label>
+      <label class="f full">Alamat kantor operasional (opsional)<input name="alKantor" value="${esc(r.alKantor||"")}" maxlength="250"></label>
       <label class="f">Harga perpanjangan (Rp)<input class="money" inputmode="numeric" name="harga" value="${esc(mf(r.harga))}" placeholder="mis. 2.000.000"><span class="hint">Sebelum PPN. Dipakai di pesan WA &amp; tagihan perpanjangan.</span></label>
       <label class="ck" style="align-self:center"><input type="checkbox" name="ppn"${r.ppn==="tidak"?"":" checked"}> Kena PPN 11%</label>
       <label class="f full">Catatan<textarea name="catatan" maxlength="1000">${esc(r.catatan||"")}</textarea></label>
@@ -1519,7 +1531,7 @@ async function edSubmit(e){
     }
     let rec={id:r.id||""};
     if(k==="klien"){
-      Object.assign(rec,{perusahaan:fv("perusahaan"),nama:fv("nama"),wa:fv("wa"),email:fv("email"),lokasi:fv("lokasi"),paket:fv("paket"),harga:mv(fv("harga")),ppn:fv("ppn")?"ya":"tidak",mulai:fv("mulai"),lama:lamaVal()||"",catatan:fv("catatan"),sc:fv("scSel")==="x"?fv("scX").toUpperCase():fv("scSel")});
+      Object.assign(rec,{perusahaan:fv("perusahaan"),nama:fv("nama"),wa:fv("wa"),email:fv("email"),lokasi:fv("lokasi"),paket:fv("paket"),harga:mv(fv("harga")),ppn:fv("ppn")?"ya":"tidak",mulai:fv("mulai"),lama:lamaVal()||"",catatan:fv("catatan"),jabatan:fv("jabatan"),ktp:fv("ktp"),alKtp:fv("alKtp"),kel:fv("kel"),kec:fv("kec"),kota:fv("kota"),alKantor:fv("alKantor"),sc:fv("scSel")==="x"?fv("scX").toUpperCase():fv("scSel")});
       {const tf=$("#edFrm").elements.ttdF.files[0];if(tf){if(tf.size>15*1024*1024)throw new Error("File TTD terlalu besar");const x=await shrink(tf);const up=await call("upload",{name:"kontrak-ttd-"+(rec.perusahaan||rec.nama||"klien").replace(/[^\w-]+/g,"-").slice(0,40)+(x.mime==="application/pdf"?".pdf":".jpg"),mime:x.mime,data:x.data});rec.ttdUrl=up.url}}
       if(r.id)rec.status=fv("status");
       if(!rec.perusahaan&&!rec.nama)throw new Error("Isi nama perusahaan atau nama kontak");

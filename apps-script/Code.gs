@@ -601,7 +601,7 @@ function importKlien(token, rows) {
       const k = ada[key];
       if (k) {   // klien sudah ada (mis. masuk dari Prospek) → lengkapi kolom yang masih kosong saja
         const pt = {};
-        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan'].forEach(f => { if (!isi(k[f]) && isi(o[f])) pt[f] = o[f]; });
+        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor', 'sc'].forEach(f => { if (!isi(k[f]) && isi(o[f])) pt[f] = o[f]; });
         if (!isi(k.skd) && r.skd) pt.skd = String(r.skd).slice(0, 60);
         if (!isi(k.harga) && isi(o.harga)) { pt.harga = o.harga; pt.ppn = o.ppn || 'ya'; }
         if (!isi(k.mulai) && !isi(k.habis)) {
