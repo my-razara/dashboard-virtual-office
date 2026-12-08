@@ -1313,7 +1313,7 @@ const impCur=()=>IMP.sel==="all"?null:IMP.sheets[IMP.sel];
 function impBuild(){
   const ada={};D.klien.forEach(k=>ada[norm(kNm(k))]=k);
   const pk=S().paket.map(p=>p.n),lk=S().lokasi,out=[];
-  impActive().forEach(sh=>{const M=sh.map,get=(r,k)=>M[k]==null?"":r[M[k]];
+  impActive().forEach(sh=>{const M=sh.map,get=(r,k)=>{const v=M[k]==null?"":r[M[k]];return typeof v==="string"&&/^#(N\/A|REF!|VALUE!|NAME\?|DIV\/0!|NUM!)/.test(v.trim())?"":v};
     sh.rows.slice(sh.hr+1).forEach(r=>{
     const o={perusahaan:String(get(r,"perusahaan")).trim(),nama:String(get(r,"nama")).trim(),jabatan:String(get(r,"jabatan")).trim(),wa:pWa(get(r,"wa")),email:String(get(r,"email")).trim(),npwp:String(get(r,"npwp")).trim(),
       ktp:String(get(r,"ktp")).replace(/\.0+$/,"").trim(),alKtp:String(get(r,"alKtp")).trim(),kel:String(get(r,"kel")).trim(),kec:String(get(r,"kec")).trim(),kota:String(get(r,"kota")).trim(),alKantor:String(get(r,"alKantor")).trim(),sc:String(get(r,"sc")).trim().toUpperCase(),agen:String(get(r,"agen")).trim(),
