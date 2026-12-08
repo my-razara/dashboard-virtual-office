@@ -357,6 +357,7 @@ function terapLunas_(o, cur, u) {
   const n = Math.round(Number(o.bulan)), habis = addDays_(addMonths_(dari, n), -1);
   write_('klien', { habis: habis, lama: (Number(k.lama) || 0) + n, status: 'aktif', diubah: now_(), oleh: u.name }, k._row);
   o.terap = 'ya'; o.dari = dari;
+  try { konLog_(Object.assign({}, k, { mulai: dari, habis: habis, lama: n }), { tgl: today_(), versi: '', oleh: u.name }); } catch (e) {}
   return habis;
 }
 
