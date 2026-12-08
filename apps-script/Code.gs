@@ -29,11 +29,14 @@ const F = {
   tagihan: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal'], ['jt', 'Jatuh Tempo'], ['ket', 'Keterangan'], ['bulan', 'Perpanjangan (bulan)'],
     ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh'],
     ['dari', 'Periode Mulai'], ['auto', 'Dibuat Otomatis'], ['terap', 'Sewa Sudah Diperpanjang'], ['pph', 'Potongan PPH'], ['bpot', 'Bukti Potong Diterima']],
-  kon: [['id', 'ID'], ['klien', 'ID Klien'], ['pt', 'Perusahaan'], ['tgl', 'Tanggal Kontrak'], ['versi', 'Versi'], ['skd', 'No. Kontrak'], ['dibuat', 'Dibuat'], ['oleh', 'Dibuat Oleh']]
+  kon: [['id', 'ID'], ['klien', 'ID Klien'], ['pt', 'Perusahaan'], ['tgl', 'Tanggal Kontrak'], ['versi', 'Versi'], ['skd', 'No. Kontrak'], ['dibuat', 'Dibuat'], ['oleh', 'Dibuat Oleh'],
+    ['urut', 'No Urut'], ['npwp', 'NPWP'], ['nama', 'Nama Klien'], ['jabatan', 'Jabatan'], ['email', 'Email'], ['wa', 'WhatsApp'], ['paket', 'Paket'], ['harga', 'Harga Sewa'],
+    ['mulai', 'Tanggal Mulai'], ['habis', 'Tanggal Berakhir'], ['lama', 'Lama (bulan)'], ['sc', 'Status Code'], ['agen', 'Nama Agen'], ['ktp', 'No. KTP'], ['alKtp', 'Alamat KTP'],
+    ['kel', 'Kelurahan'], ['kec', 'Kecamatan'], ['kota', 'Kota/Kab KTP'], ['alKantor', 'Alamat Kantor'], ['sumber', 'Sumber']]
 };
-const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1, pph: 1, jml: 1 };
+const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1, pph: 1, jml: 1, urut: 1 };
 const TXT = { ktp: 1, dari: 1, npwp: 1, skd: 1, skdRiw: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
-const KIND = ['klien', 'surat', 'booking', 'tagihan', 'kon'];
+const KIND = ['klien', 'surat', 'booking', 'tagihan'];
 
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
 const WA_PANJANG = 'Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office';
@@ -115,6 +118,8 @@ function route_(q) {
     case 'kontrak': return kontrak(q.token, q.id, q.rec || {});
     case 'cek': return cek(q.k);
     case 'importKlien': return importKlien(q.token, q.rows, q.timpa);
+    case 'importKontrak': return importKontrak(q.token, q.rows, q.timpa);
+    case 'kontrakList': return kontrakList(q.token);
   }
   throw new Error('UNKNOWN');
 }
@@ -498,6 +503,7 @@ function perpanjang(token, id, bulan, nominal, jt, ket) {
     const ex = read_('tagihan').find(x => x.klien === id && x.dari === dari && x.terap !== 'ya');
     if (ex) { if (Number(nominal) > 0) tg.nominal = Number(nominal); write_('tagihan', tg, ex._row); }   // pakai tagihan otomatis yang sudah ada
     else write_('tagihan', Object.assign(tg, { id: uid_(), tgl: today_(), nominal: Math.max(0, Number(nominal) || 0), lunas: '', auto: '' }));
+    try { konLog_(Object.assign({}, k, { mulai: dari, habis: habis, lama: n }), { tgl: today_(), versi: '', oleh: u.name }); } catch (e) {}
     bump_();
     return { habis: habis, ver: ver_() };
   } finally { lock.releaseLock(); }
@@ -571,10 +577,62 @@ function kontrak(token, id, r) {
       writeSet_(ss_().getSheetByName(SH.set), set);
     }
     write_('klien', o, k._row);
-    try { write_('kon', { id: uid_(), klien: id, pt: k.perusahaan || k.nama, tgl: tgl, versi: r.versi === 'pkp' ? 'pkp' : 'qr', skd: o.skd || k.skd, dibuat: now_(), oleh: u.name }); } catch (e) {}
     bump_();
     const out = read_('klien').find(x => x.id === id); delete out._row;
-    return { rec: out, skdLast: set.skd.last, ver: ver_(), kon: read_('kon').slice(-1)[0] };
+    let kn = null; try { kn = konLog_(out, { tgl: tgl, versi: r.versi === 'pkp' ? 'pkp' : 'qr', oleh: u.name }); } catch (e) {}
+    return { rec: out, skdLast: set.skd.last, ver: ver_(), kon: kn };
+  } finally { lock.releaseLock(); }
+}
+
+// ===== riwayat kontrak (1 baris per kontrak/perpanjangan, seperti sheet Input) =====
+const KON_F_ = ['npwp', 'nama', 'jabatan', 'email', 'wa', 'paket', 'harga', 'mulai', 'habis', 'lama', 'sc', 'agen', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor'];
+function konKey_(pt, mulai, habis) { return norm_(pt) + '|' + (mulai || '') + '|' + (habis || ''); }
+// catat kontrak dari data klien; dilewati kalau kontrak (klien + mulai + berakhir) sudah tercatat
+function konLog_(k, x) {
+  const sh = ss_().getSheetByName(SH.kon), all = read_('kon'), pt = k.perusahaan || k.pt || k.nama;
+  const key = konKey_(pt, k.mulai, k.habis);
+  if (all.some(c => c.klien === k.id && konKey_(c.pt, c.mulai, c.habis) === key)) return null;
+  const o = { id: uid_(), klien: k.id, pt: pt, urut: all.length ? Math.max.apply(null, all.map(c => Number(c.urut) || 0)) + 1 : 1, tgl: x.tgl || today_(), versi: x.versi || '', skd: k.skd || '', dibuat: now_(), oleh: x.oleh || '', sumber: 'app' };
+  KON_F_.forEach(f => { o[f] = k[f] == null ? '' : k[f]; });
+  write_('kon', o); bump_();
+  return o;
+}
+function kontrakList(token) {
+  who_(token);
+  return { kon: read_('kon').map(o => { delete o._row; return o; }) };
+}
+function importKontrak(token, rows, timpa) {
+  const u = who_(token); writer_(u);
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Tidak ada data kontrak');
+  if (rows.length > 600) throw new Error('Maksimal 600 baris sekali kirim');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const ada = {}, kl = {}; let mx = 0, up = 0;
+    read_('kon').forEach(c => { ada[konKey_(c.pt, c.mulai, c.habis)] = c; mx = Math.max(mx, Number(c.urut) || 0); });
+    read_('klien').forEach(k => { kl[norm_(k.perusahaan || k.nama)] = k.id; });
+    const t = now_(), list = []; let dup = 0, bad = 0;
+    rows.forEach(r => {
+      const pt = String(r.pt || '').trim().slice(0, 300);
+      if (!pt) { bad++; return; }
+      const o = { pt: pt };
+      KON_F_.forEach(f => {
+        let v = r[f]; if (v == null) v = '';
+        if (f === 'harga' || f === 'lama') v = Math.max(0, Math.round(Number(v) || 0));
+        else if (f === 'mulai' || f === 'habis') v = isD_(v) ? v : '';
+        else v = String(v).trim().slice(0, 300);
+        o[f] = v;
+      });
+      const key = konKey_(pt, o.mulai, o.habis), c = ada[key];
+      if (c) {
+        if (timpa && c._row) { const pt2 = {}; KON_F_.forEach(f => { if (o[f] !== '' && o[f] !== 0 && String(o[f]) !== String(c[f])) pt2[f] = o[f]; }); if (Object.keys(pt2).length) { write_('kon', pt2, c._row); up++; return; } }
+        dup++; return;
+      }
+      o.id = uid_(); o.klien = kl[norm_(pt)] || ''; o.urut = ++mx; o.tgl = o.mulai || ''; o.versi = ''; o.skd = String(r.skd || '').slice(0, 60); o.dibuat = t; o.oleh = u.name; o.sumber = 'import';
+      ada[key] = o; list.push(o);
+    });
+    appendMany_('kon', list);
+    if (list.length || up) bump_();
+    return { masuk: list.length, update: up, dobel: dup, gagal: bad, ver: ver_() };
   } finally { lock.releaseLock(); }
 }
 

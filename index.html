@@ -800,12 +800,14 @@ const sJ=s=>esc(s.jenis)+(N(s.jml)>1?" ×"+N(s.jml):"");
 const SJT=7;   // batas ambil surat/paket: 7 hari sejak datang
 const sTag=s=>s.status==="menunggu"?`<span class="t ${sDays(s)>SJT?"bad":"w"}">Aktif · ${sDays(s)>SJT?"lewat jatuh tempo "+(sDays(s)-SJT)+" hari":"jatuh tempo "+fmtDs(addD(s.tgl,SJT))}</span>`:s.status==="diambil"?`<span class="t ok">diambil</span>`:`<span class="t ok">diteruskan</span>`;
 
-let konP="bulan",konV="semua",konT=false,konLim=100;
+let KON=[],KONL=0,KONV="",KONERR="",KONBUSY=0,konP="semua",konV="semua",konT=false,konLim=100,konQ="";
+async function konLoad(){
+  if(KONBUSY)return;KONBUSY=1;KONERR="";
+  try{const r=await call("kontrakList",{});KON=r.kon||[];KONL=1;KONV=D.ver}catch(e){KONERR=e.message||"Gagal memuat"}
+  KONBUSY=0;if(view==="kontrak")render()}
 function konRows(){
-  const L=D.kon||[],has={};L.forEach(x=>{has[x.klien]=1});
-  const a=L.map(x=>({id:x.klien,pt:x.pt,tgl:(x.dibuat||x.tgl||"").slice(0,10),ver:x.versi,no:x.skd,oleh:x.oleh,est:0}));
-  D.klien.forEach(k=>{if(k.skd&&!has[k.id]){a.push({id:k.id,pt:k.perusahaan||k.nama,tgl:k.skdTgl||k.mulai||"",ver:"",no:k.skd,oleh:"",est:1})}});
-  return a.filter(x=>x.tgl).sort((p,q)=>q.tgl.localeCompare(p.tgl))}
+  return KON.map(x=>({id:x.klien,pt:x.pt,tgl:x.tgl||x.mulai||(x.dibuat||"").slice(0,10),ver:x.versi,no:x.skd,mulai:x.mulai,habis:x.habis,harga:x.harga,paket:x.paket,sc:x.sc,urut:Number(x.urut)||0,oleh:x.oleh,src:x.sumber,x}))
+    .filter(x=>x.tgl).sort((p,q)=>q.tgl.localeCompare(p.tgl)||q.urut-p.urut)}
 function konRange(p){
   const t=new Date(TODAY+"T00:00:00Z"),d=x=>x.toISOString().slice(0,10),y=t.getUTCFullYear(),m=t.getUTCMonth(),dw=(t.getUTCDay()+6)%7;
   if(p==="hari")return[TODAY,TODAY];
@@ -814,21 +816,32 @@ function konRange(p){
   if(p==="bulan")return[d(new Date(Date.UTC(y,m,1))),TODAY];
   if(p==="bl")return[d(new Date(Date.UTC(y,m-1,1))),d(new Date(Date.UTC(y,m,0)))];
   return["0000-00-00","9999-99-99"]}
-function rKontrak(){
-  const all=konRows(),inR=(x,p)=>{const[a,b]=konRange(p);return x.tgl>=a&&x.tgl<=b};
-  const cnt=p=>all.filter(x=>inR(x,p)).length,cE=all.filter(x=>x.est).length;
-  const kk=(l,p)=>`<div class="card k click" data-kp="${p}"><small>${l}</small><b class="num">${cnt(p)}</b><span class="mu">${p==="bulan"?"bulan lalu "+cnt("bl"):p==="minggu"?"minggu lalu "+cnt("mgl"):"&nbsp;"}</span></div>`;
+function konFiltered(){
+  const all=konRows(),inR=(x,p)=>{const[a,b]=konRange(p);return x.tgl>=a&&x.tgl<=b},q=norm(konQ);
+  const ttd=x=>{const k=D.klien.find(z=>z.id===x.id);return !!(k&&k.ttdUrl)};
   let L=all.filter(x=>inR(x,konP));
   if(konV!=="semua")L=L.filter(x=>konV==="biasa"?x.ver==="qr":x.ver==="pkp");
-  const ttd=x=>{const k=D.klien.find(z=>z.id===x.id);return !!(k&&k.ttdUrl)};
   if(konT)L=L.filter(x=>!ttd(x));
-  const nQ=all.filter(x=>inR(x,konP)&&x.ver==="qr").length,nP=all.filter(x=>inR(x,konP)&&x.ver==="pkp").length;
+  if(q)L=L.filter(x=>norm(x.pt).includes(q));
+  return {all,L,inR,ttd}}
+function rKontrak(){
+  const el=$("#v-kontrak");
+  if(!KONL||KONV!==D.ver){if(!KONERR&&!KONBUSY)konLoad();el.innerHTML=KONERR?`<div class="banner w">Gagal memuat kontrak: ${esc(KONERR)}. Pastikan Apps Script terbaru sudah di-deploy. <button type="button" class="btn sm" data-konretry>Coba lagi</button></div>`:`<p class="mu" style="padding:20px 0">Memuat riwayat kontrak…</p>`;return}
+  const {all,L,inR,ttd}=konFiltered(),cnt=p=>all.filter(x=>inR(x,p)).length;
+  const kk=(l,p)=>`<div class="card k click" data-kp="${p}"><small>${l}</small><b class="num">${cnt(p)}</b><span class="mu">${p==="bulan"?"bulan lalu "+cnt("bl"):p==="minggu"?"minggu lalu "+cnt("mgl"):"&nbsp;"}</span></div>`;
   const seg=(arr,cur,at)=>`<div class="seg">${arr.map(([k,l])=>`<button type="button" ${at}="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div>`;
-  let h=`<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">${kk("Hari ini","hari")}${kk("Minggu ini","minggu")}${kk("Bulan ini","bulan")}<div class="card k click" data-kp="semua"><small>Semua</small><b class="num">${all.length}</b><span class="mu">${all.length-cE} tercatat</span></div></div>
-  <div class="bar" style="flex-wrap:wrap;gap:8px">${seg([["hari","Hari ini"],["minggu","Minggu ini"],["mgl","Minggu lalu"],["bulan","Bulan ini"],["bl","Bulan lalu"],["semua","Semua"]],konP,"data-kp")}${seg([["semua","Semua versi"],["biasa","Biasa (QR)"],["pkp","PKP/KPP"]],konV,"data-kv")}<button type="button" class="btn sm${konT?" primary":""}" data-kt>Belum TTD</button></div>
-  <div class="banner" style="margin:8px 0">${L.length} kontrak${konP!=="semua"?` · Biasa ${nQ} · PKP ${nP}`:""}${cE?` · ≈ ${cE} kontrak lama belum punya catatan, tanggalnya pakai tanggal kontrak/mulai sewa`:""}</div>`;
-  h+=L.length?`<div class="tw"><table class="tb"><thead><tr><th>Perusahaan</th><th>Tanggal</th><th>Versi</th><th>No. kontrak</th><th>TTD</th><th></th></tr></thead><tbody>${L.slice(0,konLim).map(x=>`<tr><td><b>${esc(x.pt||"–")}</b><small>${esc(x.oleh||"")}</small></td><td>${esc(x.tgl)}${x.est?" ≈":""}</td><td>${x.ver==="pkp"?"PKP":x.ver==="qr"?"Biasa":"–"}</td><td>${esc(x.no||"")}</td><td>${ttd(x)?"✓":"–"}</td><td><button type="button" class="btn sm" data-kkon="${esc(x.id)}">Buka</button></td></tr>`).join("")}</tbody></table></div>${L.length>konLim?`<button type="button" class="btn" style="margin:10px 0" data-konmore>Tampilkan lagi (${L.length-konLim})</button>`:""}`:`<p class="mu">Belum ada kontrak di periode ini.</p>`;
-  $("#v-kontrak").innerHTML=h}
+  const uniq=new Set(all.map(x=>norm(x.pt))).size;
+  let h=`<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">${kk("Hari ini","hari")}${kk("Minggu ini","minggu")}${kk("Bulan ini","bulan")}<div class="card k click" data-kp="semua"><small>Semua kontrak</small><b class="num">${all.length}</b><span class="mu">${uniq} PT</span></div></div>
+  <div class="bar" style="flex-wrap:wrap;gap:8px"><input type="search" data-konq value="${esc(konQ)}" placeholder="Cari nama PT…" style="min-width:150px;flex:1">${seg([["hari","Hari ini"],["minggu","Minggu ini"],["mgl","Minggu lalu"],["bulan","Bulan ini"],["bl","Bulan lalu"],["semua","Semua"]],konP,"data-kp")}${seg([["semua","Semua versi"],["biasa","Biasa (QR)"],["pkp","PKP/KPP"]],konV,"data-kv")}<button type="button" class="btn sm${konT?" primary":""}" data-kt>Belum TTD</button><span class="sp"></span><button type="button" class="btn sm" data-konx>⤓ Excel (format Input)</button></div>
+  <div class="banner" style="margin:8px 0">${L.length} kontrak${konP!=="semua"||konQ?" di filter ini":""}</div>`;
+  h+=L.length?`<div class="tw"><table class="tb"><thead><tr><th>Perusahaan</th><th>Mulai – berakhir</th><th>Paket · harga</th><th>Code</th><th>TTD</th><th></th></tr></thead><tbody>${L.slice(0,konLim).map(x=>`<tr><td><b>${esc(x.pt||"–")}</b><small>${esc([x.ver==="pkp"?"PKP":x.ver==="qr"?"Biasa":"",x.no].filter(Boolean).join(" · "))}</small></td><td>${esc(x.mulai||x.tgl)} – ${esc(x.habis||"")}</td><td>${esc(x.paket||"")}${x.harga?" · "+rp(x.harga):""}</td><td>${esc(x.sc||"")}</td><td>${ttd(x)?"✓":"–"}</td><td>${x.id?`<button type="button" class="btn sm" data-kkon="${esc(x.id)}">Buka</button>`:""}</td></tr>`).join("")}</tbody></table></div>${L.length>konLim?`<button type="button" class="btn" style="margin:10px 0" data-konmore>Tampilkan lagi (${L.length-konLim})</button>`:""}`:`<p class="mu">Belum ada kontrak di filter ini.</p>`;
+  const had=document.activeElement&&document.activeElement.matches&&document.activeElement.matches("[data-konq]");
+  el.innerHTML=h;if(had){const i=$("[data-konq]");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}
+async function konExport(){
+  const {L}=konFiltered();if(!L.length){toast("Tidak ada kontrak di filter ini");return}toast("Menyiapkan file…");
+  try{if(!(window.XLSX&&window.XLSX.__sty)){window.XLSX=undefined;await ldJs("https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js");window.XLSX.__sty=1}
+    const rows=L.slice().sort((a,b)=>(a.urut-b.urut)||String(a.mulai||a.tgl).localeCompare(String(b.mulai||b.tgl))).map(r=>{const x=r.x;return{perusahaan:x.pt,npwp:x.npwp,nama:x.nama,jabatan:x.jabatan,email:x.email,wa:x.wa,paket:x.paket,harga:x.harga,mulai:x.mulai||x.tgl,habis:x.habis,lama:x.lama,sc:x.sc,agen:x.agen,skd:x.skd,ktp:x.ktp,alKtp:x.alKtp,kel:x.kel,kec:x.kec,kota:x.kota,alKantor:x.alKantor}});
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,kBuildSheet(XLSX,rows,true),"Input");XLSX.writeFile(wb,"Kontrak VO "+TODAY+".xlsx")}catch(e){toast(e.message||"Gagal membuat file")}}
 function rSurat(){
   const all=D.surat.filter(s=>inLok(kById(s.klien))),q=norm(sQ);
   let L=all.filter(s=>sFil==="semua"||(sFil==="menunggu"?s.status==="menunggu":s.status!=="menunggu"));
@@ -982,8 +995,8 @@ function rTagihan(){
 let KEXP=[];
 const kKode=p=>/silver/i.test(p||"")?"SVR":/gold/i.test(p||"")?"GLD":"BSC";
 function kRows(list){return list.slice().sort((a,b)=>String(a.mulai||"9999").localeCompare(String(b.mulai||"9999"))||kNm(a).localeCompare(kNm(b)))}
-function kBuildSheet(XLSX,list){
-  const L=kRows(list),H=["No","Nama PT Klien","No NPWP","Nama Klien","Jabatan","Email","No tlp/ WA","Paket","Harga Sewa","Tanggal Mulai","Tanggal Berakhir","Jangka Waktu","Status Code","x","Nama Agen","Paket","payment \nizinin - vorent","NIK KTP/Paspor","Alamat KTP","Kel","Kec","Kota","Alamat Kantor Operasional","Month","Mnth txt","Year","Vendor","PPN 11%","Final 10%","Total",null,"Tagih"];
+function kBuildSheet(XLSX,list,keep){
+  const L=keep?list:kRows(list),H=["No","Nama PT Klien","No NPWP","Nama Klien","Jabatan","Email","No tlp/ WA","Paket","Harga Sewa","Tanggal Mulai","Tanggal Berakhir","Jangka Waktu","Status Code","x","Nama Agen","Paket","payment \nizinin - vorent","NIK KTP/Paspor","Alamat KTP","Kel","Kec","Kota","Alamat Kantor Operasional","Month","Mnth txt","Year","Vendor","PPN 11%","Final 10%","Total",null,"Tagih"];
   const day=864e5,E0=Date.UTC(1899,11,30),ser=d=>Math.round((d-E0)/day),today=new Date(TODAY+"T00:00:00Z"),dt=d=>d?new Date(d+"T00:00:00Z"):"",ws={},COL=i=>XLSX.utils.encode_col(i);
   const money='_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-',Y="FFFF00",PCH="FCE4D6",BLU="9BC2E6",KNG="FFF2CC",thin={style:"thin",color:{rgb:"000000"}},BD={top:thin,bottom:thin,left:thin,right:thin};
   const fill=c=>({patternType:"solid",fgColor:{rgb:c}});
@@ -1366,6 +1379,7 @@ function impBuild(){
   out.forEach(o=>{if(o._err)return;const key=norm(o.perusahaan||o.nama);if(best[key]!==o){o._err="dobel (dipakai data lebih baru)";return}
     const ex=ada[key];if(ex){const F2=[["nama","kontak"],["wa","WA"],["email","email"],["npwp","NPWP"],["harga","harga"],["skd","no. domisili"],["jabatan","jabatan"],["paket","paket"],["ktp","KTP"],["alKtp","alamat KTP"],["kel","kel"],["kec","kec"],["kota","kota"],["alKantor","alamat kantor"],["sc","status code"],["agen","agen"]].filter(([f])=>o[f]&&(IMP.ow?String(o[f])!==String(ex[f]==null?"":ex[f]):!ex[f]&&!N(ex[f]))).map(x=>x[1]);
       if(IMP.ow?((o.mulai&&o.mulai!==ex.mulai)||(o.habis&&o.habis!==ex.habis)):(!ex.mulai&&!ex.habis&&(o.mulai||o.habis)))F2.unshift("masa sewa");o._upd=F2.length?"melengkapi: "+F2.join(", "):"";if(!F2.length)o._err="sudah ada, tidak ada yang baru"}});
+  IMP.hist=out.filter(o=>o._err!=="nama kosong").map(o=>({pt:o.perusahaan||o.nama,npwp:o.npwp,nama:o.nama,jabatan:o.jabatan,email:o.email,wa:o.wa,paket:o.paket,harga:o.harga,mulai:o.mulai,habis:o.habis,lama:o.lama,sc:o.sc,agen:o.agen,ktp:o.ktp,alKtp:o.alKtp,kel:o.kel,kec:o.kec,kota:o.kota,alKantor:o.alKantor,skd:o.skd}));
   return out;
 }
 function impPaint(){
@@ -1381,7 +1395,7 @@ function impPaint(){
   if(cur)h+=`<details${Object.keys(cur.map).length<3?" open":""}><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">Pencocokan kolom (${Object.keys(cur.map).length} cocok)</summary><div class="mb" style="padding:0 0 10px">${IMPF.map(([k,l])=>`<label class="f">${l}${sel(k)}</label>`).join("")}</div></details>`;
   else h+=`<details><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">Sheet yang dibaca</summary><table class="tb" style="margin-bottom:10px"><thead><tr><th>Sheet</th><th>Baris judul</th><th>Kolom cocok</th><th class="r">Baris data</th></tr></thead><tbody>${IMP.sheets.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.hr+1}</td><td>${impOkSheet(x)?Object.keys(x.map).length+" kolom":`<span class="t m">dilewati — kolom nama perusahaan tidak ketemu</span>`}</td><td class="r">${impOkSheet(x)?L.filter(o=>o._sh===x.name).length:"–"}</td></tr>`).join("")}</tbody></table><p class="hint" style="margin:-4px 0 10px">Kalau ada sheet yang salah baca, pilih sheet itu di atas untuk atur kolomnya. Nama yang muncul di beberapa sheet dipakai yang masa sewanya paling baru.</p></details>`;
   h+=`<label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;font-weight:600"><input type="checkbox" data-impow${IMP.ow?" checked":""}> Timpa data lama yang beda (masa sewa, harga, status code, agen, NPWP, dll)</label>`;
-  h+=`<div class="banner${L.length-ok.length?" w":""}" style="margin:0 0 8px">${ok.length-nUpd} klien baru${nUpd?` · ${nUpd} klien yang sudah ada dilengkapi (kolom kosong saja, atau ditimpa kalau dicentang)`:""}${L.length-ok.length?` · ${L.length-ok.length} dilewati (nama kosong / dobel / tidak ada yang baru)`:""}${ok.filter(o=>o._warn).length?` · ${ok.filter(o=>o._warn).length} perlu dicek tanggalnya`:""}</div>
+  h+=`<div class="banner${L.length-ok.length?" w":""}" style="margin:0 0 8px">${ok.length-nUpd} klien baru${(IMP.hist||[]).length?` · ${IMP.hist.length} baris riwayat kontrak`:""}${nUpd?` · ${nUpd} klien yang sudah ada dilengkapi (kolom kosong saja, atau ditimpa kalau dicentang)`:""}${L.length-ok.length?` · ${L.length-ok.length} dilewati (nama kosong / dobel / tidak ada yang baru)`:""}${ok.filter(o=>o._warn).length?` · ${ok.filter(o=>o._warn).length} perlu dicek tanggalnya`:""}</div>
     <div class="tw" style="max-height:44vh;overflow:auto"><table class="tb"><thead><tr><th>Perusahaan</th><th>Kontak</th><th>Paket · lokasi</th><th>Mulai – berakhir</th><th class="r">Harga</th><th></th></tr></thead><tbody>
     ${L.slice(0,300).map(o=>`<tr style="${o._err?"opacity:.5":""}"><td><b>${esc(o.perusahaan||"–")}</b><small>${esc([cur?"":o._sh,o.npwp].filter(Boolean).join(" · "))}</small></td><td>${esc(o.nama)}<small>${esc(o.wa)}</small></td><td>${esc(o.paket||"–")}<small>${esc(o._lok)}</small></td><td>${o.mulai?fmtD(o.mulai):"?"} – ${o.habis?fmtD(o.habis):"?"}<small>${lamaTxt(o.lama)}</small></td><td class="r">${o.harga?fN(o.harga):"–"}<small>${o.ppn==="tidak"?"tanpa PPN":"+PPN"}</small></td><td>${o._err?`<span class="t m">${o._err}</span>`:o._upd?`<span class="t b">${esc(o._upd)}</span>`:o._warn?`<span class="t w">${esc(o._warn)}</span>`:`<span class="t ok">OK</span>`}</td></tr>`).join("")}</tbody></table></div>${L.length>300?`<p class="note">Menampilkan 300 dari ${L.length} baris.</p>`:""}`;
   b.innerHTML=h;
@@ -1395,7 +1409,9 @@ async function impGo(){
   const ok=impBuild().filter(o=>!o._err).map(o=>{const r=Object.assign({},o);delete r._err;delete r._warn;delete r._lok;delete r._sh;delete r._upd;if(!r.lama)r.lama="";return r});if(!ok.length)return;
   const g=$("#impGo");g.disabled=true;let tot={masuk:0,lengkap:0,dobel:0,gagal:0};
   try{for(let i=0;i<ok.length;i+=250){g.textContent=`Mengimport… ${Math.min(i+250,ok.length)}/${ok.length}`;const r=await call("importKlien",{rows:ok.slice(i,i+250),timpa:IMP.ow?1:0});tot.masuk+=r.masuk;tot.lengkap+=N(r.lengkap);tot.dobel+=r.dobel;tot.gagal+=r.gagal}
-    $("#impDlg").close();toast(`${tot.masuk} klien baru${tot.lengkap?", "+tot.lengkap+" dilengkapi":""}${tot.dobel?", "+tot.dobel+" sudah ada":""}${tot.gagal?", "+tot.gagal+" gagal":""}`);await load();kFil="semua";setView("klien")}
+    let hk=0,hMsg="";const HS=IMP.hist||[];
+    try{for(let i=0;i<HS.length;i+=500){g.textContent=`Riwayat kontrak… ${Math.min(i+500,HS.length)}/${HS.length}`;const r=await call("importKontrak",{rows:HS.slice(i,i+500),timpa:IMP.ow?1:0});hk+=N(r.masuk)+N(r.update)}hMsg=`, ${hk} riwayat kontrak`}catch(e){hMsg=" (riwayat kontrak gagal: "+(e.message||"deploy Apps Script terbaru dulu")+")"}
+    $("#impDlg").close();toast(`${tot.masuk} klien baru${tot.lengkap?", "+tot.lengkap+" dilengkapi":""}${tot.dobel?", "+tot.dobel+" sudah ada":""}${tot.gagal?", "+tot.gagal+" gagal":""}${hMsg}`);KONL=0;await load();kFil="semua";setView("klien")}
   catch(e){toast(e.message);g.disabled=false;g.textContent=`Import ${ok.length} baris`}
 }
 async function impTemplate(){
@@ -1565,7 +1581,7 @@ async function edSubmit(e){
       if(!o.mulai||!o.habis)throw new Error("Isi tanggal mulai & berakhir");
       let kk=r;
       if(canW()){const res=await call("kontrak",{id:r.id,rec:{nama:fv("nama"),jabatan:fv("jabatan"),npwp:fv("npwp"),wa:fv("wa"),email:fv("email"),ktp:fv("ktp"),alKtp:fv("alKtp"),kel:fv("kel"),kec:fv("kec"),kota:fv("kota"),alKantor:fv("alKantor"),tgl:o.tgl,skdBaru:!!fv("skdBaru"),versi:o.pkp?"pkp":"qr"}});
-        const i=D.klien.findIndex(x=>x.id===r.id);D.klien[i]=res.rec;kk=res.rec;if(res.kon){D.kon=(D.kon||[]).concat(res.kon)}S().skd.last=res.skdLast;D.ver=res.ver;sSet(D)}
+        const i=D.klien.findIndex(x=>x.id===r.id);D.klien[i]=res.rec;kk=res.rec;if(res.kon&&KONL)KON.push(res.kon);S().skd.last=res.skdLast;D.ver=res.ver;sSet(D)}
       if(!kk.kode)throw new Error("Kontrak klien ini belum pernah dibuat");
       $("#edDlg").close();await cetakKontrak(kk,o);render();if($("#detDlg").open)openKlien(r.id);return;
     }
@@ -1661,7 +1677,7 @@ document.addEventListener("click",e=>{
   const sd=t.closest("[data-sdone]");if(sd){const s=D.surat.find(x=>x.id===sd.dataset.sdone);if(s)openEd("surat",Object.assign({},s,{status:"diambil",selesai:TODAY}));return}
   const tl=t.closest("[data-tlunas]");if(tl){const x=D.tagihan.find(y=>y.id===tl.dataset.tlunas);if(x&&!N(x.nominal)){openEd("tagihan",Object.assign({},x,{lunas:TODAY}));toast("Isi nominalnya dulu, lalu Simpan");return}quick("tagihan",tl.dataset.tlunas,{lunas:TODAY},"Ditandai lunas");return}
   const ke=t.closest("[data-kedit]");if(ke){openEd("klien",kById(ke.dataset.kedit));return}
-  {const b=t.closest("[data-kp]");if(b){konP=b.dataset.kp;konLim=100;render();return}const v=t.closest("[data-kv]");if(v){konV=v.dataset.kv;konLim=100;render();return}if(t.closest("[data-kt]")){konT=!konT;render();return}if(t.closest("[data-konmore]")){konLim+=100;render();return}}
+  {const b=t.closest("[data-kp]");if(b){konP=b.dataset.kp;konLim=100;render();return}const v=t.closest("[data-kv]");if(v){konV=v.dataset.kv;konLim=100;render();return}if(t.closest("[data-kt]")){konT=!konT;render();return}if(t.closest("[data-konmore]")){konLim+=100;render();return}if(t.closest("[data-konx]")){konExport();return}if(t.closest("[data-konretry]")){KONERR="";render();return}}
   const kd=t.closest("[data-kdup]");if(kd){e.preventDefault();const id=kd.dataset.kdup;["#edDlg","#detDlg"].forEach(q=>{const d=$(q);if(d&&d.open)d.close()});if(view!=="klien")setView("klien");selK=null;openKlien(id);return}
   const kp=t.closest("[data-kpj]");if(kp){openEd("pj",kById(kp.dataset.kpj));return}
   if(t.closest("[data-kclose]")){selK=null;rKlien();return}
@@ -1689,6 +1705,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const t=e.target;
+  if(t.matches("[data-konq]")){konQ=t.value;konLim=100;clearTimeout(window.__kqt);window.__kqt=setTimeout(rKontrak,200);return}
   if(t.matches("[data-kq]")){kQ=t.value;kLim=150;clearTimeout(kQT);kQT=setTimeout(()=>{const o=$("[data-kq]"),pos=o?o.selectionStart:0,fo=document.activeElement===o;rKlien();const n=$("[data-kq]");if(fo){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},180);return}
   if(t.matches("[data-sq]")){sQ=t.value;clearTimeout(kQT);kQT=setTimeout(()=>{const o=$("[data-sq]"),pos=o?o.selectionStart:0,fo=document.activeElement===o;rSurat();const n=$("[data-sq]");if(fo){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},180);return}
   if(t.matches("[data-seck]")){const [o,key]=sePath(t.dataset.seck);o[key]=t.checked;return}
