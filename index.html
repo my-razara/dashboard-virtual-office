@@ -80,7 +80,7 @@ a{color:var(--acc-ink)}
 .sync{font-size:12px;color:var(--ink-3)}.sync.bad{color:var(--bad-ink)}
 .view{display:none}
 .mx{display:none!important}@media (max-width:900px){.mx{display:block!important}}
-body[data-v="home"] #v-home,body[data-v="klien"] #v-klien,body[data-v="surat"] #v-surat,body[data-v="ruang"] #v-ruang,body[data-v="tagihan"] #v-tagihan,body[data-v="set"] #v-set{display:block}
+body[data-v="home"] #v-home,body[data-v="klien"] #v-klien,body[data-v="surat"] #v-surat,body[data-v="ruang"] #v-ruang,body[data-v="tagihan"] #v-tagihan,body[data-v="kontrak"] #v-kontrak,body[data-v="set"] #v-set{display:block}
 body.ro .w-only{display:none!important}
 .bnav,.m-only{display:none}
 /* komponen */
@@ -372,6 +372,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <button type="button" class="snav" data-view="surat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Surat &amp; paket<i class="bdg" data-b="surat" hidden></i></button>
     <button type="button" class="snav" data-view="ruang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ruang meeting</button>
     <button type="button" class="snav" data-view="tagihan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Tagihan</button>
+    <button type="button" class="snav" data-view="kontrak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Kontrak</button>
     <button type="button" class="snav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Pengaturan</button>
     <span class="sp"></span>
     <button type="button" class="snav" data-act="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span data-themetxt>Mode malam</span></button>
@@ -393,6 +394,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <section class="view" id="v-surat"></section>
     <section class="view" id="v-ruang"></section>
     <section class="view" id="v-tagihan"></section>
+    <section class="view" id="v-kontrak"></section>
     <section class="view" id="v-set"></section>
   </main>
   <nav class="bnav" aria-label="Navigasi">
@@ -409,6 +411,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <p class="hint" style="margin:0 8px 8px">Masuk sebagai <b data-uname></b> · <span data-urole></span> · <span class="sync" data-sync></span></p>
     <div id="menuApps"></div>
     <button type="button" class="it w-only" data-act="add">＋ Catat (surat / booking / klien / tagihan)</button>
+    <button type="button" class="it" data-view="kontrak">📄 Kontrak (rekap &amp; daftar)</button>
     <button type="button" class="it" data-view="tagihan">🧾 Tagihan, mau habis &amp; laporan</button>
     <button type="button" class="it" data-view="set">⚙ Pengaturan</button>
     <button type="button" class="it" data-act="reload">↻ Muat ulang data</button>
@@ -558,7 +561,7 @@ const sDays=s=>-daysTo(s.tgl);
 const tOpen=t=>!t.lunas;
 
 /* ---------- tampilan umum ---------- */
-const VT={home:"Dashboard",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang meeting",tagihan:"Tagihan sewa",set:"Pengaturan"};
+const VT={home:"Dashboard",klien:"Klien VO",surat:"Surat & paket",ruang:"Ruang meeting",tagihan:"Tagihan sewa",kontrak:"Kontrak",set:"Pengaturan"};
 function setView(v){kLim=150;if(!VT[v])v="home";view=v;ls.set("vo_view",v);document.body.dataset.v=v;$("#vTitle").textContent=VT[v];
   $$("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));render();try{window.scrollTo(0,0)}catch(e){}}
 function themeTxt(){const dark=document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);$$("[data-themetxt]").forEach(e=>e.textContent=dark?"Mode terang":"Mode malam")}
@@ -589,7 +592,7 @@ function badges(){
 }
 function render(){
   if(!D)return;badges();
-  ({home:rHome,klien:rKlien,surat:rSurat,ruang:rRuang,tagihan:rTagihan,set:rSet})[view]();
+  ({home:rHome,klien:rKlien,surat:rSurat,ruang:rRuang,tagihan:rTagihan,kontrak:rKontrak,set:rSet})[view]();
   $$("[data-sync]").forEach(e=>{e.textContent=syncTxt;e.classList.toggle("bad",/gagal|offline/i.test(syncTxt))});
 }
 const waBtn=(w,txt,attr)=>w?`<a class="btn sm wa" href="${esc(waUrl(w,txt))}" target="_blank" rel="noopener" ${attr||""}>WA</a>`:`<span class="mu" style="font-size:12px">no WA kosong</span>`;
@@ -796,6 +799,36 @@ function openKlien(id){
 const sJ=s=>esc(s.jenis)+(N(s.jml)>1?" ×"+N(s.jml):"");
 const SJT=7;   // batas ambil surat/paket: 7 hari sejak datang
 const sTag=s=>s.status==="menunggu"?`<span class="t ${sDays(s)>SJT?"bad":"w"}">Aktif · ${sDays(s)>SJT?"lewat jatuh tempo "+(sDays(s)-SJT)+" hari":"jatuh tempo "+fmtDs(addD(s.tgl,SJT))}</span>`:s.status==="diambil"?`<span class="t ok">diambil</span>`:`<span class="t ok">diteruskan</span>`;
+
+let konP="bulan",konV="semua",konT=false,konLim=100;
+function konRows(){
+  const L=D.kon||[],has={};L.forEach(x=>{has[x.klien]=1});
+  const a=L.map(x=>({id:x.klien,pt:x.pt,tgl:(x.dibuat||x.tgl||"").slice(0,10),ver:x.versi,no:x.skd,oleh:x.oleh,est:0}));
+  D.klien.forEach(k=>{if(k.skd&&!has[k.id]){a.push({id:k.id,pt:k.perusahaan||k.nama,tgl:k.skdTgl||k.mulai||"",ver:"",no:k.skd,oleh:"",est:1})}});
+  return a.filter(x=>x.tgl).sort((p,q)=>q.tgl.localeCompare(p.tgl))}
+function konRange(p){
+  const t=new Date(TODAY+"T00:00:00Z"),d=x=>x.toISOString().slice(0,10),y=t.getUTCFullYear(),m=t.getUTCMonth(),dw=(t.getUTCDay()+6)%7;
+  if(p==="hari")return[TODAY,TODAY];
+  if(p==="minggu"){const s=new Date(t-dw*864e5);return[d(s),TODAY]}
+  if(p==="mgl"){const s=new Date(t-(dw+7)*864e5);return[d(s),d(new Date(s.getTime()+6*864e5))]}
+  if(p==="bulan")return[d(new Date(Date.UTC(y,m,1))),TODAY];
+  if(p==="bl")return[d(new Date(Date.UTC(y,m-1,1))),d(new Date(Date.UTC(y,m,0)))];
+  return["0000-00-00","9999-99-99"]}
+function rKontrak(){
+  const all=konRows(),inR=(x,p)=>{const[a,b]=konRange(p);return x.tgl>=a&&x.tgl<=b};
+  const cnt=p=>all.filter(x=>inR(x,p)).length,cE=all.filter(x=>x.est).length;
+  const kk=(l,p)=>`<div class="card k click" data-kp="${p}"><small>${l}</small><b class="num">${cnt(p)}</b><span class="mu">${p==="bulan"?"bulan lalu "+cnt("bl"):p==="minggu"?"minggu lalu "+cnt("mgl"):"&nbsp;"}</span></div>`;
+  let L=all.filter(x=>inR(x,konP));
+  if(konV!=="semua")L=L.filter(x=>konV==="biasa"?x.ver==="qr":x.ver==="pkp");
+  const ttd=x=>{const k=D.klien.find(z=>z.id===x.id);return !!(k&&k.ttdUrl)};
+  if(konT)L=L.filter(x=>!ttd(x));
+  const nQ=all.filter(x=>inR(x,konP)&&x.ver==="qr").length,nP=all.filter(x=>inR(x,konP)&&x.ver==="pkp").length;
+  const seg=(arr,cur,at)=>`<div class="seg">${arr.map(([k,l])=>`<button type="button" ${at}="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div>`;
+  let h=`<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">${kk("Hari ini","hari")}${kk("Minggu ini","minggu")}${kk("Bulan ini","bulan")}<div class="card k click" data-kp="semua"><small>Semua</small><b class="num">${all.length}</b><span class="mu">${all.length-cE} tercatat</span></div></div>
+  <div class="bar" style="flex-wrap:wrap;gap:8px">${seg([["hari","Hari ini"],["minggu","Minggu ini"],["mgl","Minggu lalu"],["bulan","Bulan ini"],["bl","Bulan lalu"],["semua","Semua"]],konP,"data-kp")}${seg([["semua","Semua versi"],["biasa","Biasa (QR)"],["pkp","PKP/KPP"]],konV,"data-kv")}<button type="button" class="btn sm${konT?" primary":""}" data-kt>Belum TTD</button></div>
+  <div class="banner" style="margin:8px 0">${L.length} kontrak${konP!=="semua"?` · Biasa ${nQ} · PKP ${nP}`:""}${cE?` · ≈ ${cE} kontrak lama belum punya catatan, tanggalnya pakai tanggal kontrak/mulai sewa`:""}</div>`;
+  h+=L.length?`<div class="tw"><table class="tb"><thead><tr><th>Perusahaan</th><th>Tanggal</th><th>Versi</th><th>No. kontrak</th><th>TTD</th><th></th></tr></thead><tbody>${L.slice(0,konLim).map(x=>`<tr><td><b>${esc(x.pt||"–")}</b><small>${esc(x.oleh||"")}</small></td><td>${esc(x.tgl)}${x.est?" ≈":""}</td><td>${x.ver==="pkp"?"PKP":x.ver==="qr"?"Biasa":"–"}</td><td>${esc(x.no||"")}</td><td>${ttd(x)?"✓":"–"}</td><td><button type="button" class="btn sm" data-kkon="${esc(x.id)}">Buka</button></td></tr>`).join("")}</tbody></table></div>${L.length>konLim?`<button type="button" class="btn" style="margin:10px 0" data-konmore>Tampilkan lagi (${L.length-konLim})</button>`:""}`:`<p class="mu">Belum ada kontrak di periode ini.</p>`;
+  $("#v-kontrak").innerHTML=h}
 function rSurat(){
   const all=D.surat.filter(s=>inLok(kById(s.klien))),q=norm(sQ);
   let L=all.filter(s=>sFil==="semua"||(sFil==="menunggu"?s.status==="menunggu":s.status!=="menunggu"));
@@ -1531,8 +1564,8 @@ async function edSubmit(e){
       const o={mulai:fv("kMulai"),habis:fv("kHabis"),jangka:fv("jangka")||"1 Tahun",sistem:fv("sistem")||fv("jangka")||"1 Tahun",tgl:fv("tgl")||TODAY,qr:fv("versi")!=="pkp",pkp:fv("versi")==="pkp"};
       if(!o.mulai||!o.habis)throw new Error("Isi tanggal mulai & berakhir");
       let kk=r;
-      if(canW()){const res=await call("kontrak",{id:r.id,rec:{nama:fv("nama"),jabatan:fv("jabatan"),npwp:fv("npwp"),wa:fv("wa"),email:fv("email"),ktp:fv("ktp"),alKtp:fv("alKtp"),kel:fv("kel"),kec:fv("kec"),kota:fv("kota"),alKantor:fv("alKantor"),tgl:o.tgl,skdBaru:!!fv("skdBaru")}});
-        const i=D.klien.findIndex(x=>x.id===r.id);D.klien[i]=res.rec;kk=res.rec;S().skd.last=res.skdLast;D.ver=res.ver;sSet(D)}
+      if(canW()){const res=await call("kontrak",{id:r.id,rec:{nama:fv("nama"),jabatan:fv("jabatan"),npwp:fv("npwp"),wa:fv("wa"),email:fv("email"),ktp:fv("ktp"),alKtp:fv("alKtp"),kel:fv("kel"),kec:fv("kec"),kota:fv("kota"),alKantor:fv("alKantor"),tgl:o.tgl,skdBaru:!!fv("skdBaru"),versi:o.pkp?"pkp":"qr"}});
+        const i=D.klien.findIndex(x=>x.id===r.id);D.klien[i]=res.rec;kk=res.rec;if(res.kon){D.kon=(D.kon||[]).concat(res.kon)}S().skd.last=res.skdLast;D.ver=res.ver;sSet(D)}
       if(!kk.kode)throw new Error("Kontrak klien ini belum pernah dibuat");
       $("#edDlg").close();await cetakKontrak(kk,o);render();if($("#detDlg").open)openKlien(r.id);return;
     }
@@ -1628,6 +1661,7 @@ document.addEventListener("click",e=>{
   const sd=t.closest("[data-sdone]");if(sd){const s=D.surat.find(x=>x.id===sd.dataset.sdone);if(s)openEd("surat",Object.assign({},s,{status:"diambil",selesai:TODAY}));return}
   const tl=t.closest("[data-tlunas]");if(tl){const x=D.tagihan.find(y=>y.id===tl.dataset.tlunas);if(x&&!N(x.nominal)){openEd("tagihan",Object.assign({},x,{lunas:TODAY}));toast("Isi nominalnya dulu, lalu Simpan");return}quick("tagihan",tl.dataset.tlunas,{lunas:TODAY},"Ditandai lunas");return}
   const ke=t.closest("[data-kedit]");if(ke){openEd("klien",kById(ke.dataset.kedit));return}
+  {const b=t.closest("[data-kp]");if(b){konP=b.dataset.kp;konLim=100;render();return}const v=t.closest("[data-kv]");if(v){konV=v.dataset.kv;konLim=100;render();return}if(t.closest("[data-kt]")){konT=!konT;render();return}if(t.closest("[data-konmore]")){konLim+=100;render();return}}
   const kd=t.closest("[data-kdup]");if(kd){e.preventDefault();const id=kd.dataset.kdup;["#edDlg","#detDlg"].forEach(q=>{const d=$(q);if(d&&d.open)d.close()});if(view!=="klien")setView("klien");selK=null;openKlien(id);return}
   const kp=t.closest("[data-kpj]");if(kp){openEd("pj",kById(kp.dataset.kpj));return}
   if(t.closest("[data-kclose]")){selK=null;rKlien();return}

@@ -12,7 +12,7 @@
 // URL Web App aplikasi Prospek (yang berakhiran /exec) — untuk cek login & mengambil klien VO
 const PROSPEK_API = 'https://script.google.com/macros/s/AKfycby80Xr7c6ia8q3aZcwWaJ0k2AmQ91hZjnDsQb4ICSZGAe3qvMR8HwylyE8oC1xnFInlfQ/exec';
 
-const SH = { klien: 'Klien', surat: 'Surat', booking: 'Booking', tagihan: 'Tagihan', set: 'Pengaturan' };
+const SH = { klien: 'Klien', surat: 'Surat', booking: 'Booking', tagihan: 'Tagihan', kon: 'Kontrak', set: 'Pengaturan' };
 const F = {
   klien: [['id', 'ID'], ['perusahaan', 'Perusahaan'], ['nama', 'Nama Kontak'], ['wa', 'WhatsApp'], ['email', 'Email'],
     ['lokasi', 'Lokasi'], ['paket', 'Paket'], ['mulai', 'Mulai Sewa'], ['lama', 'Lama (bulan)'], ['habis', 'Habis Sewa'],
@@ -28,11 +28,12 @@ const F = {
     ['biaya', 'Biaya'], ['bayar', 'Pembayaran'], ['ket', 'Keterangan'], ['oleh', 'Dicatat Oleh']],
   tagihan: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal'], ['jt', 'Jatuh Tempo'], ['ket', 'Keterangan'], ['bulan', 'Perpanjangan (bulan)'],
     ['nominal', 'Nominal'], ['lunas', 'Tanggal Lunas'], ['oleh', 'Dicatat Oleh'],
-    ['dari', 'Periode Mulai'], ['auto', 'Dibuat Otomatis'], ['terap', 'Sewa Sudah Diperpanjang'], ['pph', 'Potongan PPH'], ['bpot', 'Bukti Potong Diterima']]
+    ['dari', 'Periode Mulai'], ['auto', 'Dibuat Otomatis'], ['terap', 'Sewa Sudah Diperpanjang'], ['pph', 'Potongan PPH'], ['bpot', 'Bukti Potong Diterima']],
+  kon: [['id', 'ID'], ['klien', 'ID Klien'], ['pt', 'Perusahaan'], ['tgl', 'Tanggal Kontrak'], ['versi', 'Versi'], ['skd', 'No. Kontrak'], ['dibuat', 'Dibuat'], ['oleh', 'Dibuat Oleh']]
 };
 const NUM = { harga: 1, lama: 1, orang: 1, jamGratis: 1, biaya: 1, nominal: 1, bulan: 1, pph: 1, jml: 1 };
 const TXT = { ktp: 1, dari: 1, npwp: 1, skd: 1, skdRiw: 1, skdTgl: 1, kode: 1, mulai: 1, habis: 1, tgl: 1, jt: 1, lunas: 1, selesai: 1, wa: 1, waTamu: 1, dibuat: 1, diubah: 1 };
-const KIND = ['klien', 'surat', 'booking', 'tagihan'];
+const KIND = ['klien', 'surat', 'booking', 'tagihan', 'kon'];
 
 const WA_PANJANG_LAMA = 'Halo Bapak/Ibu {nama}, masa sewa Virtual Office {perusahaan} di {lokasi} akan berakhir pada {tgl_habis} ({sisa}). Supaya alamat domisili tetap aktif, silakan konfirmasi perpanjangannya ya. Terima kasih 🙏';
 const WA_PANJANG = 'Selamat {salam},\nSehubungan dengan berakhirnya sewa Virtual Office\n\n{perusahaan}\nJatuh Tempo    : {tgl_habis}\nJumlah             : {jumlah}\nPPN 11%          : {ppn}\nTotal                : {total}\n\nPerpanjangan Virtual Office\nDapat di Transfer ke Bank Berikut :\nBCA - 217.047.1469\nMandiri - 101.00.1185.2827\nPT. VORENT OFFICE INDONESIA\n\nAtas perhatiannya terimakasih\nVorent Office';
@@ -570,9 +571,10 @@ function kontrak(token, id, r) {
       writeSet_(ss_().getSheetByName(SH.set), set);
     }
     write_('klien', o, k._row);
+    try { write_('kon', { id: uid_(), klien: id, pt: k.perusahaan || k.nama, tgl: tgl, versi: r.versi === 'pkp' ? 'pkp' : 'qr', skd: o.skd || k.skd, dibuat: now_(), oleh: u.name }); } catch (e) {}
     bump_();
     const out = read_('klien').find(x => x.id === id); delete out._row;
-    return { rec: out, skdLast: set.skd.last, ver: ver_() };
+    return { rec: out, skdLast: set.skd.last, ver: ver_(), kon: read_('kon').slice(-1)[0] };
   } finally { lock.releaseLock(); }
 }
 
