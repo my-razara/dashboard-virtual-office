@@ -779,7 +779,7 @@ function kDetHtml(id,panel){
       <small class="dhint">${k.habis?lamaTxt(k.lama)+(st==="lewat"?" · sudah lewat "+(-daysTo(k.habis))+" hari":st==="berhenti"?" · berhenti":" · sisa "+daysTo(k.habis)+" hari"):"Isi tanggal mulai &amp; lama sewa lewat tombol Lengkapi."}</small></div>
     <div class="dbox dmoney"><div><small>Harga sewa</small><b>${h0?rp(h0):"–"}</b></div><div><small>PPN 11%</small><b>${h0?rp(ppn):"–"}</b></div><div><small>Belum lunas</small><b class="${open?"r":"g"}">${open?rp(open):"–"}</b></div></div>
     ${acts.length?`<div class="dacts" style="grid-template-columns:repeat(${Math.min(acts.length,acts.length>4?3:4)},1fr)">${acts.join("")}</div>`:""}
-    <div class="dsec">Info</div><div class="dbox kvbox">${row("Kontak",esc(k.nama||""))}${row("WhatsApp",esc(k.wa||""))}${row("Email",esc(k.email||""))}${row("NPWP",esc(k.npwp||""))}${row("Status code",esc(k.sc||""))}${row("No. KTP",esc(k.ktp||""))}${row("Alamat KTP",esc(alKtpTxt(k)))}${row("Alamat kantor",esc(k.alKantor||""))}${row("Kontrak TTD",k.ttdUrl?`<a href="${esc(k.ttdUrl)}" target="_blank" rel="noopener">Lihat file ✓</a>`:`<span class="mu">belum diupload</span>`)}
+    <div class="dsec">Info</div><div class="dbox kvbox">${row("Kontak",esc(k.nama||""))}${row("WhatsApp",esc(k.wa||""))}${row("Email",esc(k.email||""))}${row("NPWP",esc(k.npwp||""))}${row("Status code",esc(k.sc||""))}${row("Nama agen",esc(k.agen||""))}${row("No. KTP",esc(k.ktp||""))}${row("Alamat KTP",esc(alKtpTxt(k)))}${row("Alamat kantor",esc(k.alKantor||""))}${row("Kontrak TTD",k.ttdUrl?`<a href="${esc(k.ttdUrl)}" target="_blank" rel="noopener">Lihat file ✓</a>`:`<span class="mu">belum diupload</span>`)}
       ${J?row("Ruang meeting","sisa "+jamTxt(Math.max(0,J-usedJam(id,ym)))+" dari "+jamTxt(J)+" bulan ini"):""}${row("No. surat domisili",esc(k.skd||""))}${row("No. domisili sebelumnya",esc(k.skdRiw||""))}${row("Info Prospek",esc(k.proInfo||""))}${row("Catatan",esc(k.catatan||""))}</div>
     <div class="dsec">Surat &amp; paket <small>${SU.filter(s=>s.status==="menunggu").length} menunggu</small></div>${SU.length?`<div class="dbox kvbox">${SU.slice(0,6).map(s=>`<div class="kvr cl" data-s="${esc(s.id)}"><span>${sJ(s)} · ${esc(s.dari||"-")}<br><small class="mu">${fmtD(s.tgl)}</small></span><b>${sTag(s)}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
     <div class="dsec">Ruang meeting <small>${BK.length} booking</small></div>${BK.length?`<div class="dbox kvbox">${BK.slice(0,5).map(b=>`<div class="kvr cl" data-b="${esc(b.id)}"><span>${fmtD(b.tgl)} · ${esc(b.mulai)}–${esc(b.selesai)}<br><small class="mu">${esc((ruangOf(b.lokasi,b.ruang)||{}).n||"")}</small></span><b>${N(b.biaya)?rp(b.biaya):`<span class="t ok">gratis</span>`}</b></div>`).join("")}</div>`:`<p class="mu dempty">Belum ada.</p>`}
@@ -887,11 +887,11 @@ function laporanRows(ym){
   const out=[],seen=new Set();
   D.tagihan.forEach(x=>{if(!x.lunas||x.lunas.slice(0,7)!==ym)return;const k=kById(x.klien);if(!k||!inLok(k))return;
     const nom=N(x.nominal),harga=pphBase(nom,k.id),pph=N(x.pph);seen.add(k.id);
-    out.push({k,nama:kNm(k),npwp:k.npwp||"",harga,paket:k.paket||"",tglK:k.skdTgl||k.mulai||"",tglB:x.lunas,sc:k.sc||"",pph,bpot:!!x.bpot,ppn:nom-harga,bayar:nom-pph,no:k.skd||"",ttd:!!k.ttdUrl,jenis:"Perpanjangan"})});
+    out.push({k,nama:kNm(k),npwp:k.npwp||"",harga,paket:k.paket||"",tglK:k.skdTgl||k.mulai||"",tglB:x.lunas,sc:k.sc||"",agen:k.agen||"",pph,bpot:!!x.bpot,ppn:nom-harga,bayar:nom-pph,no:k.skd||"",ttd:!!k.ttdUrl,jenis:"Perpanjangan"})});
   D.klien.forEach(k=>{if(!inLok(k)||seen.has(k.id)||!k.mulai)return;
     const m=/(?:lunas|DP) (\d{4}-\d{2}-\d{2})/.exec(k.proInfo||""),tb=m?m[1]:k.mulai;if(tb.slice(0,7)!==ym)return;
     const harga=N(k.harga),ppn=k.ppn==="tidak"?0:Math.round(harga*.11);
-    out.push({k,nama:kNm(k),npwp:k.npwp||"",harga,paket:k.paket||"",tglK:k.skdTgl||k.mulai,tglB:tb,sc:k.sc||"",pph:0,bpot:false,ppn,bayar:harga+ppn,no:k.skd||"",ttd:!!k.ttdUrl,jenis:"Baru"})});
+    out.push({k,nama:kNm(k),npwp:k.npwp||"",harga,paket:k.paket||"",tglK:k.skdTgl||k.mulai,tglB:tb,sc:k.sc||"",agen:k.agen||"",pph:0,bpot:false,ppn,bayar:harga+ppn,no:k.skd||"",ttd:!!k.ttdUrl,jenis:"Baru"})});
   return out.sort((a,b)=>a.tglB.localeCompare(b.tglB)||a.nama.localeCompare(b.nama));
 }
 const lapTot=R=>R.reduce((a,x)=>({harga:a.harga+x.harga,pph:a.pph+x.pph,ppn:a.ppn+x.ppn,bayar:a.bayar+x.bayar}),{harga:0,pph:0,ppn:0,bayar:0});
@@ -900,7 +900,7 @@ function rLaporan(){
   let h=`<div class="bar"><label class="f" style="margin:0;flex-direction:row;align-items:center;gap:8px;min-width:0">Bulan <input type="month" class="chp" data-lm value="${esc(lapYm)}"></label><span class="sp"></span>
     <button class="btn" type="button" data-lp="pdf"${R.length?"":" disabled"}>⤓ PDF ringkas</button><button class="btn" type="button" data-lp="xlsx"${R.length?"":" disabled"}>⤓ Excel</button><button class="btn" type="button" data-lp="csv"${R.length?"":" disabled"}>⤓ CSV</button></div>
     <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="card k"><small>Transaksi</small><b class="num">${R.length}</b></div><div class="card k"><small>Harga</small><b class="num">${rpS(T.harga)}</b></div><div class="card k"><small>PPN</small><b class="num">${rpS(T.ppn)}</b></div><div class="card k"><small>PPH dipotong</small><b class="num">${rpS(T.pph)}</b><span class="mu">${np.length?np.length+" klien"+(nb?" · "+nb+" bukti potong belum":""):"&nbsp;"}</span></div><div class="card k"><small>Uang diterima</small><b class="num">${rpS(T.bayar)}</b></div></div>`;
-  h+=`<div class="card" style="padding:6px 16px"><h3 style="margin:10px 0 4px">Laporan ${esc(lbl)}</h3>${R.length?`<div class="tw"><table class="tb"><thead><tr><th>#</th><th>Nama perusahaan</th><th>NPWP</th><th class="r">Harga</th><th>Paket</th><th>Tgl kontrak</th><th>Tgl bayar</th><th>KET</th><th class="r">Pot PPH</th><th class="r">PPN</th><th class="r">Bayar</th><th>No kontrak</th><th>TTD</th></tr></thead><tbody>${R.slice(0,300).map((x,i)=>`<tr class="cl" data-k="${esc(x.k.id)}"><td>${i+1}</td><td><b>${esc(x.nama)}</b><small>${x.jenis}</small></td><td style="white-space:nowrap">${esc(x.npwp)}</td><td class="r">${fN(x.harga)}</td><td>${esc(x.paket)}</td><td style="white-space:nowrap">${esc(fmtX(x.tglK))}</td><td style="white-space:nowrap">${esc(fmtX(x.tglB))}</td><td>${esc(x.sc)}</td><td class="r">${x.pph?fN(x.pph):""}</td><td class="r">${fN(x.ppn)}</td><td class="r"><b>${fN(x.bayar)}</b></td><td style="white-space:nowrap">${esc(x.no)}</td><td>${x.ttd?"✓":""}</td></tr>`).join("")}</tbody><tfoot><tr><th colspan="3">Total</th><th class="r">${fN(T.harga)}</th><th colspan="4"></th><th class="r">${fN(T.pph)}</th><th class="r">${fN(T.ppn)}</th><th class="r">${fN(T.bayar)}</th><th colspan="2"></th></tr></tfoot></table></div>`:`<p class="empty">Belum ada pembayaran di bulan ini.</p>`}</div>${R.length>300?`<p class="note">Layar menampilkan 300 dari ${R.length} baris. Total di atas dan file PDF / Excel / CSV tetap memuat semuanya.</p>`:""}
+  h+=`<div class="card" style="padding:6px 16px"><h3 style="margin:10px 0 4px">Laporan ${esc(lbl)}</h3>${R.length?`<div class="tw"><table class="tb"><thead><tr><th>#</th><th>Nama perusahaan</th><th>NPWP</th><th class="r">Harga</th><th>Paket</th><th>Tgl kontrak</th><th>Tgl bayar</th><th>KET</th><th>Agen</th><th class="r">Pot PPH</th><th class="r">PPN</th><th class="r">Bayar</th><th>No kontrak</th><th>TTD</th></tr></thead><tbody>${R.slice(0,300).map((x,i)=>`<tr class="cl" data-k="${esc(x.k.id)}"><td>${i+1}</td><td><b>${esc(x.nama)}</b><small>${x.jenis}</small></td><td style="white-space:nowrap">${esc(x.npwp)}</td><td class="r">${fN(x.harga)}</td><td>${esc(x.paket)}</td><td style="white-space:nowrap">${esc(fmtX(x.tglK))}</td><td style="white-space:nowrap">${esc(fmtX(x.tglB))}</td><td>${esc(x.sc)}</td><td>${esc(x.agen)}</td><td class="r">${x.pph?fN(x.pph):""}</td><td class="r">${fN(x.ppn)}</td><td class="r"><b>${fN(x.bayar)}</b></td><td style="white-space:nowrap">${esc(x.no)}</td><td>${x.ttd?"✓":""}</td></tr>`).join("")}</tbody><tfoot><tr><th colspan="3">Total</th><th class="r">${fN(T.harga)}</th><th colspan="5"></th><th class="r">${fN(T.pph)}</th><th class="r">${fN(T.ppn)}</th><th class="r">${fN(T.bayar)}</th><th colspan="2"></th></tr></tfoot></table></div>`:`<p class="empty">Belum ada pembayaran di bulan ini.</p>`}</div>${R.length>300?`<p class="note">Layar menampilkan 300 dari ${R.length} baris. Total di atas dan file PDF / Excel / CSV tetap memuat semuanya.</p>`:""}
     <p class="note">Isi: perpanjangan yang ditandai lunas bulan ini + klien baru (dari tanggal bayar di Prospek / tanggal mulai). PPH yang dipotong klien dicatat terpisah di tagihan (Bayar = harga − PPH + PPN).</p>`;
   return h;
 }
@@ -912,18 +912,18 @@ async function lapExport(fmt){
   if(!R.length)return;
   try{
     if(fmt==="csv"){
-      const H=["No","Nama Perusahaan","NPWP","Harga","Paket","Tgl Kontrak","Tgl Bayar","KET","Pot PPH","PPN","Bayar","No Kontrak","Jenis","Kontrak TTD"],q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-      const L=[H.map(q).join(",")].concat(R.map((x,i)=>[i+1,x.nama,"'"+x.npwp,x.harga,x.paket,x.tglK,x.tglB,x.sc,x.pph||"",x.ppn,x.bayar,x.no,x.jenis,x.ttd?"Sudah":"Belum"].map(q).join(",")),[["","TOTAL","",T.harga,"","","","",T.pph,T.ppn,T.bayar].map(q).join(",")]);
+      const H=["No","Nama Perusahaan","NPWP","Harga","Paket","Tgl Kontrak","Tgl Bayar","KET","Agen","Pot PPH","PPN","Bayar","No Kontrak","Jenis","Kontrak TTD"],q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+      const L=[H.map(q).join(",")].concat(R.map((x,i)=>[i+1,x.nama,"'"+x.npwp,x.harga,x.paket,x.tglK,x.tglB,x.sc,x.agen,x.pph||"",x.ppn,x.bayar,x.no,x.jenis,x.ttd?"Sudah":"Belum"].map(q).join(",")),[["","TOTAL","",T.harga,"","","","","",T.pph,T.ppn,T.bayar].map(q).join(",")]);
       dFile(new Blob(["﻿"+L.join("\r\n")],{type:"text/csv;charset=utf-8"}),nm+".csv");return}
     if(fmt==="xlsx"){
       if(!window.XLSX)await ldJs("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
-      const H=["No","Nama Perusahaan","NPWP","HARGA","Paket","TGL Kontrak","TGL Bayar","KET","POT PPH","PPN","BAYAR","No Kontrak","Jenis","Kontrak TTD"];
-      const A=[H].concat(R.map((x,i)=>[i+1,x.nama,x.npwp,x.harga,x.paket,dSerial(x.tglK),dSerial(x.tglB),x.sc,x.pph||"",x.ppn,x.bayar,x.no,x.jenis,x.ttd?"Sudah":"Belum"]));
+      const H=["No","Nama Perusahaan","NPWP","HARGA","Paket","TGL Kontrak","TGL Bayar","KET","Agen","POT PPH","PPN","BAYAR","No Kontrak","Jenis","Kontrak TTD"];
+      const A=[H].concat(R.map((x,i)=>[i+1,x.nama,x.npwp,x.harga,x.paket,dSerial(x.tglK),dSerial(x.tglB),x.sc,x.agen,x.pph||"",x.ppn,x.bayar,x.no,x.jenis,x.ttd?"Sudah":"Belum"]));
       const ws=XLSX.utils.aoa_to_sheet(A,{cellDates:true}),n=R.length+1;
-      ws["!cols"]=[5,32,22,13,10,12,12,8,12,12,13,28,12,11].map(w=>({wch:w}));
-      for(let r=2;r<=n;r++){["D","I","J","K"].forEach(c=>{const z=ws[c+r];if(z&&typeof z.v==="number")z.z="#,##0"});["F","G"].forEach(c=>{const z=ws[c+r];if(z&&z.v)z.z="dd-mmm-yy"})}
-      const tr=n+1;XLSX.utils.sheet_add_aoa(ws,[["","TOTAL","","","","","","","","","","","",""]],{origin:"A"+tr});
-      [["D"],["I"],["J"],["K"]].forEach(([c])=>{ws[c+tr]={t:"n",f:"SUM("+c+"2:"+c+n+")",z:"#,##0"}});ws["!ref"]="A1:N"+tr;
+      ws["!cols"]=[5,32,22,13,10,12,12,8,12,12,12,13,28,12,11].map(w=>({wch:w}));
+      for(let r=2;r<=n;r++){["D","J","K","L"].forEach(c=>{const z=ws[c+r];if(z&&typeof z.v==="number")z.z="#,##0"});["F","G"].forEach(c=>{const z=ws[c+r];if(z&&z.v)z.z="dd-mmm-yy"})}
+      const tr=n+1;XLSX.utils.sheet_add_aoa(ws,[["","TOTAL","","","","","","","","","","","","",""]],{origin:"A"+tr});
+      [["D"],["J"],["K"],["L"]].forEach(([c])=>{ws[c+tr]={t:"n",f:"SUM("+c+"2:"+c+n+")",z:"#,##0"}});ws["!ref"]="A1:O"+tr;
       const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"VO "+lapYm);XLSX.writeFile(wb,nm+".xlsx");return}
     if(fmt==="pdf"){
       if(!window.jspdf)await ldJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
@@ -932,10 +932,10 @@ async function lapExport(fmt){
       doc.setFontSize(13);doc.setFont("helvetica","bold");doc.text("Laporan Bulanan Virtual Office — "+lbl,10,12);doc.setFont("helvetica","normal");doc.setFontSize(8.5);
       doc.text(R.length+" transaksi · Harga "+rp(T.harga)+" · PPN "+rp(T.ppn)+" · PPH dipotong "+rp(T.pph)+" · Diterima "+rp(T.bayar),10,17.5);
       doc.autoTable({startY:21,margin:{left:10,right:10,bottom:10},theme:"grid",styles:{fontSize:7,cellPadding:1.1,lineColor:[210,214,222],lineWidth:.1,overflow:"linebreak"},headStyles:{fillColor:[15,139,141],textColor:255,fontSize:7},footStyles:{fillColor:[238,241,245],textColor:20,fontStyle:"bold"},
-        head:[["No","Nama Perusahaan","Harga","Paket","Tgl Bayar","KET","Pot PPH","PPN","Bayar","No Kontrak","TTD"]],
-        body:R.map((x,i)=>[i+1,x.nama,fN(x.harga),x.paket,fmtX(x.tglB),x.sc,x.pph?fN(x.pph):"",fN(x.ppn),fN(x.bayar),x.no,x.ttd?"v":""]),
-        foot:[["","TOTAL",fN(T.harga),"","","",fN(T.pph),fN(T.ppn),fN(T.bayar),"",""]],
-        columnStyles:{0:{cellWidth:8},2:{halign:"right"},6:{halign:"right"},7:{halign:"right"},8:{halign:"right"},10:{halign:"center",cellWidth:9}},showFoot:"lastPage"});
+        head:[["No","Nama Perusahaan","Harga","Paket","Tgl Bayar","KET","Agen","Pot PPH","PPN","Bayar","No Kontrak","TTD"]],
+        body:R.map((x,i)=>[i+1,x.nama,fN(x.harga),x.paket,fmtX(x.tglB),x.sc,x.agen,x.pph?fN(x.pph):"",fN(x.ppn),fN(x.bayar),x.no,x.ttd?"v":""]),
+        foot:[["","TOTAL",fN(T.harga),"","","","",fN(T.pph),fN(T.ppn),fN(T.bayar),"",""]],
+        columnStyles:{0:{cellWidth:8},2:{halign:"right"},7:{halign:"right"},8:{halign:"right"},9:{halign:"right"},11:{halign:"center",cellWidth:9}},showFoot:"lastPage"});
       doc.save(nm+".pdf");return}
   }catch(e){toast(e.message||"Gagal membuat file")}
 }
@@ -969,7 +969,7 @@ function kBuildSheet(XLSX,list){
     const sama=m&&hb&&hari&&Math.abs(ser(hb)-(ser(m)+hari))<=2;
     if(m&&sama){put(13,r,hari);fcell(10,r,`J${r}+N${r}`,ser(m)+hari,"d-mmm-yy")}
     else{if(hb)put(10,r,hb,"d-mmm-yy");if(m&&hb)put(13,r,ser(hb)-ser(m))}
-    put(11,r,jangka(k.lama));put(12,r,k.sc||"");
+    put(11,r,jangka(k.lama));put(12,r,k.sc||"");put(14,r,k.agen||"");
     put(15,r,kKode(k.paket));put(16,r,k.skd?"No:"+k.skd:"");put(17,r,k.ktp||"");put(18,r,k.alKtp||"");put(19,r,k.kel||"");put(20,r,k.kec||"");put(21,r,k.kota||"");put(22,r,k.alKantor||"");
     if(m){fcell(23,r,`IF(J${r}<>"",MONTH(J${r}),"")`,m.getUTCMonth()+1);put(24,r,BLN_L[m.getUTCMonth()]);fcell(25,r,`IF(J${r}<>"",YEAR(J${r}),"")`,m.getUTCFullYear())}else{put(23,r,"");put(24,r,"");put(25,r,"")}
     put(26,r,"vorent");const p=Math.round(ha*.11),f=Math.round(ha*.1);
@@ -1270,6 +1270,7 @@ const IMPF=[ // kunci, label, pola judul kolom
   ["ppn","PPN",/ppn|pajak/],
   ["skd","No. surat domisili",/domisili|no\.? ?surat|skd/],
   ["catatan","Catatan",/catatan|keterangan|note|(^|[\s.])ket\b/],
+  ["agen","Nama agen",/agen|sales/],
   ["ktp","NIK KTP / Paspor",/nik|ktp|paspor/],
   ["alKtp","Alamat KTP",/alamat.*ktp|ktp.*alamat/],
   ["kel","Kelurahan",/^kel(urahan)?\.?$/],
@@ -1315,7 +1316,7 @@ function impBuild(){
   impActive().forEach(sh=>{const M=sh.map,get=(r,k)=>M[k]==null?"":r[M[k]];
     sh.rows.slice(sh.hr+1).forEach(r=>{
     const o={perusahaan:String(get(r,"perusahaan")).trim(),nama:String(get(r,"nama")).trim(),jabatan:String(get(r,"jabatan")).trim(),wa:pWa(get(r,"wa")),email:String(get(r,"email")).trim(),npwp:String(get(r,"npwp")).trim(),
-      ktp:String(get(r,"ktp")).replace(/\.0+$/,"").trim(),alKtp:String(get(r,"alKtp")).trim(),kel:String(get(r,"kel")).trim(),kec:String(get(r,"kec")).trim(),kota:String(get(r,"kota")).trim(),alKantor:String(get(r,"alKantor")).trim(),sc:String(get(r,"sc")).trim().toUpperCase(),
+      ktp:String(get(r,"ktp")).replace(/\.0+$/,"").trim(),alKtp:String(get(r,"alKtp")).trim(),kel:String(get(r,"kel")).trim(),kec:String(get(r,"kec")).trim(),kota:String(get(r,"kota")).trim(),alKantor:String(get(r,"alKantor")).trim(),sc:String(get(r,"sc")).trim().toUpperCase(),agen:String(get(r,"agen")).trim(),
       catatan:String(get(r,"catatan")).trim(),skd:String(get(r,"skd")).replace(/^no\s*[:.]?\s*/i,"").trim(),_sh:sh.name};
     if(!(o.perusahaan||o.nama||o.wa))return;
     const pkRaw=String(get(r,"paket")).trim();o.paket=pk.find(x=>norm(x)===norm(pkRaw))||pk.find(x=>norm(pkRaw).includes(norm(x)))||pkRaw;
@@ -1395,6 +1396,7 @@ function openEd(kind,rec){
       <label class="f">Habis sewa<input type="date" name="habis" value="${esc(r.habis||"")}"><span class="hint">Otomatis dari mulai + lama. Boleh diubah manual.</span></label>
       ${r.id?`<label class="f">Status<select name="status">${opt([["aktif","Aktif"],["berhenti","Berhenti (tidak perpanjang)"]].concat(r.status==="baru"?[["baru","Baru (belum lengkap)"]]:[]),r.status==="baru"&&r.habis?"aktif":r.status)}</select></label>`:""}
       <label class="f">Email<input name="email" type="email" value="${esc(r.email||"")}" maxlength="120"></label><label class="f">Jabatan perwakilan<input name="jabatan" value="${esc(r.jabatan||"")}" maxlength="80" placeholder="mis. Direktur"></label>
+      <label class="f full">Nama agen<input name="agen" value="${esc(r.agen||"")}" maxlength="80" placeholder="PIC / agen yang membawa klien"></label>
       <label class="f">NIK KTP / Paspor<input name="ktp" inputmode="numeric" value="${esc(r.ktp||"")}" maxlength="20"></label><label class="f">Alamat KTP (jalan, no, RT/RW)<input name="alKtp" value="${esc(r.alKtp||"")}" maxlength="200"></label>
       <label class="f">Kelurahan<input name="kel" value="${esc(r.kel||"")}" maxlength="80"></label><label class="f">Kecamatan<input name="kec" value="${esc(r.kec||"")}" maxlength="80"></label>
       <label class="f full">Kota / Kabupaten<input name="kota" value="${esc(r.kota||"")}" maxlength="80"></label>
@@ -1541,7 +1543,7 @@ async function edSubmit(e){
     }
     let rec={id:r.id||""};
     if(k==="klien"){
-      Object.assign(rec,{perusahaan:fv("perusahaan"),nama:fv("nama"),wa:fv("wa"),email:fv("email"),lokasi:fv("lokasi"),paket:fv("paket"),harga:mv(fv("harga")),ppn:fv("ppn")?"ya":"tidak",mulai:fv("mulai"),lama:lamaVal()||"",catatan:fv("catatan"),jabatan:fv("jabatan"),ktp:fv("ktp"),alKtp:fv("alKtp"),kel:fv("kel"),kec:fv("kec"),kota:fv("kota"),alKantor:fv("alKantor"),sc:fv("scSel")==="x"?fv("scX").toUpperCase():fv("scSel")});
+      Object.assign(rec,{perusahaan:fv("perusahaan"),nama:fv("nama"),wa:fv("wa"),email:fv("email"),lokasi:fv("lokasi"),paket:fv("paket"),harga:mv(fv("harga")),ppn:fv("ppn")?"ya":"tidak",mulai:fv("mulai"),lama:lamaVal()||"",catatan:fv("catatan"),jabatan:fv("jabatan"),agen:fv("agen"),ktp:fv("ktp"),alKtp:fv("alKtp"),kel:fv("kel"),kec:fv("kec"),kota:fv("kota"),alKantor:fv("alKantor"),sc:fv("scSel")==="x"?fv("scX").toUpperCase():fv("scSel")});
       {const tf=$("#edFrm").elements.ttdF.files[0];if(tf){if(tf.size>15*1024*1024)throw new Error("File TTD terlalu besar");const x=await shrink(tf);const up=await call("upload",{name:"kontrak-ttd-"+(rec.perusahaan||rec.nama||"klien").replace(/[^\w-]+/g,"-").slice(0,40)+(x.mime==="application/pdf"?".pdf":".jpg"),mime:x.mime,data:x.data});rec.ttdUrl=up.url}}
       if(r.id)rec.status=fv("status");
       if(!rec.perusahaan&&!rec.nama)throw new Error("Isi nama perusahaan atau nama kontak");

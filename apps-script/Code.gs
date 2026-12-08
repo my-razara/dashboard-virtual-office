@@ -18,7 +18,7 @@ const F = {
     ['lokasi', 'Lokasi'], ['paket', 'Paket'], ['mulai', 'Mulai Sewa'], ['lama', 'Lama (bulan)'], ['habis', 'Habis Sewa'],
     ['status', 'Status'], ['harga', 'Harga Perpanjangan'], ['ppn', 'PPN 11%'], ['catatan', 'Catatan'], ['sumber', 'Sumber'], ['proId', 'ID Prospek'], ['proInfo', 'Info Prospek'],
     ['npwp', 'NPWP'], ['jabatan', 'Jabatan Perwakilan'], ['skd', 'No. Surat Domisili'], ['skdTgl', 'Tanggal Kontrak'], ['skdRiw', 'Riwayat No. Domisili'], ['kode', 'Kode Cek Keaslian'],
-    ['sc', 'Status Code'], ['ktp', 'No. KTP'], ['alKtp', 'Alamat KTP'], ['kel', 'Kelurahan'], ['kec', 'Kecamatan'], ['kota', 'Kota/Kab KTP'], ['alKantor', 'Alamat Kantor'], ['ttdUrl', 'Kontrak TTD'],
+    ['sc', 'Status Code'], ['agen', 'Nama Agen'], ['ktp', 'No. KTP'], ['alKtp', 'Alamat KTP'], ['kel', 'Kelurahan'], ['kec', 'Kecamatan'], ['kota', 'Kota/Kab KTP'], ['alKantor', 'Alamat Kantor'], ['ttdUrl', 'Kontrak TTD'],
     ['dibuat', 'Dibuat'], ['diubah', 'Diubah'], ['oleh', 'Oleh']],
   surat: [['id', 'ID'], ['klien', 'ID Klien'], ['tgl', 'Tanggal Datang'], ['jenis', 'Jenis'], ['dari', 'Pengirim'], ['ket', 'Keterangan'],
     ['penting', 'Penting'], ['foto', 'Foto'], ['status', 'Status'], ['selesai', 'Tanggal Selesai'], ['cara', 'Diambil / Diteruskan'],
@@ -262,6 +262,7 @@ function prospek_(action, token, extra) {
 function writer_(u) { if (u.vo !== 'kelola') throw new Error('Akun ini hanya bisa melihat data Virtual Office'); }
 
 /* ---------------- klien otomatis dari Prospek (saat deal) ---------------- */
+const mulaiPro_ = p => { const d = String(p.tglLunas || p.tglDp || '').slice(0, 10); return isD_(d) ? d : ''; };
 function sync_(token, force) {
   const c = CacheService.getScriptCache();
   if (!force && c.get('SYNC')) return 0;
@@ -278,14 +279,18 @@ function sync_(token, force) {
       if (!p.id) return;
       const info = [p.layanan, p.paket, p.brand, p.pic ? 'PIC ' + p.pic : '', p.tglLunas ? 'lunas ' + p.tglLunas : (p.tglDp ? 'DP ' + p.tglDp : '')].filter(String).join(' · ');
       if (have[p.id]) {   // sudah terhubung → perbarui info pembayaran (DP → lunas) dari Prospek
-        const k = have[p.id];
-        if (k.proInfo !== info) { write_('klien', { proInfo: info }, k._row); n++; }
+        const k = have[p.id], o = {};
+        if (k.proInfo !== info) o.proInfo = info;
+        if (!k.agen && p.pic) o.agen = p.pic;
+        const mk = mulaiPro_(p);   // klien baru: mulai kontrak = tanggal bayar di Prospek, lama 1 tahun (bisa diubah)
+        if (k.status === 'baru' && !k.mulai && mk) { o.mulai = mk; o.lama = 12; o.habis = habisOf_(mk, 12); o.status = 'aktif'; }
+        if (Object.keys(o).length) { o.diubah = now_(); write_('klien', o, k._row); n++; }
         return;
       }
       const ada = byName[norm_(p.perusahaan || p.nama)];
       if (ada) {   // sudah ada (mis. dari import Excel / input manual) → cukup dihubungkan, isi yang masih kosong
         const o = { proId: p.id, proInfo: info, diubah: now_() };
-        if (!ada.wa && p.wa) o.wa = p.wa; if (!ada.email && p.email) o.email = p.email; if (!ada.nama && p.nama) o.nama = p.nama;
+        if (!ada.agen && p.pic) o.agen = p.pic; if (!ada.wa && p.wa) o.wa = p.wa; if (!ada.email && p.email) o.email = p.email; if (!ada.nama && p.nama) o.nama = p.nama;
         if (!Number(ada.harga) && Number(p.harga)) { o.harga = Number(p.harga); o.ppn = p.ppn || 'ya'; }
         write_('klien', o, ada._row); delete byName[norm_(p.perusahaan || p.nama)]; n++; return;
       }
@@ -294,7 +299,8 @@ function sync_(token, force) {
       const t = now_();
       baru.push({
         id: uid_(), perusahaan: p.perusahaan || p.nama || '', nama: p.nama || '', wa: p.wa || '', email: p.email || '',
-        lokasi: L.id || '', paket: paket, harga: Number(p.harga) || '', ppn: p.ppn || 'ya', mulai: '', lama: '', habis: '', status: 'baru',
+        lokasi: L.id || '', paket: paket, harga: Number(p.harga) || '', ppn: p.ppn || 'ya', agen: p.pic || '',
+        mulai: mulaiPro_(p), lama: mulaiPro_(p) ? 12 : '', habis: mulaiPro_(p) ? habisOf_(mulaiPro_(p), 12) : '', status: mulaiPro_(p) ? 'aktif' : 'baru',
         catatan: '', sumber: 'prospek', proId: p.id, proInfo: info, dibuat: t, diubah: t, oleh: 'Prospek'
       });
     });
@@ -601,7 +607,7 @@ function importKlien(token, rows) {
       const k = ada[key];
       if (k) {   // klien sudah ada (mis. masuk dari Prospek) → lengkapi kolom yang masih kosong saja
         const pt = {};
-        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor', 'sc'].forEach(f => { if (!isi(k[f]) && isi(o[f])) pt[f] = o[f]; });
+        ['nama', 'jabatan', 'wa', 'email', 'npwp', 'paket', 'catatan', 'ktp', 'alKtp', 'kel', 'kec', 'kota', 'alKantor', 'sc', 'agen'].forEach(f => { if (!isi(k[f]) && isi(o[f])) pt[f] = o[f]; });
         if (!isi(k.skd) && r.skd) pt.skd = String(r.skd).slice(0, 60);
         if (!isi(k.harga) && isi(o.harga)) { pt.harga = o.harga; pt.ppn = o.ppn || 'ya'; }
         if (!isi(k.mulai) && !isi(k.habis)) {
