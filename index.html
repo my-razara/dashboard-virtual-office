@@ -130,6 +130,7 @@ body.ro .cal .c{cursor:default}
 dialog.bkd{border:0;padding:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(440px,94vw);max-height:90vh;overflow:auto}dialog.bkd::backdrop{background:rgba(10,15,30,.5)}
 .bkd-in{padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}.bkd .mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.bkd .mh h2{margin:0;font-size:17px}
 .bkd-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end}
+.sx{display:grid;grid-template-columns:100px 1fr 64px;gap:6px;margin-bottom:8px}.sx input[data-x=k]{grid-column:1/3}.sx select,.sx input{min-width:0}.sgrp td{background:var(--panel-2);font-size:12.5px;padding:8px 10px}.sga{float:right}
 .sck{display:inline-flex;vertical-align:middle;margin-right:8px}.sck input{width:18px;height:18px;accent-color:var(--acc)}
 .bk.k0{background:var(--acc-soft);color:var(--acc-ink);border-color:var(--acc)}.bk.k1{background:var(--blue-soft);color:var(--blue);border-color:var(--blue)}.bk.k2{background:var(--warn-soft);color:var(--warn-ink);border-color:var(--warn)}
 .daylist .row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}.daylist .row:last-child{border-bottom:0}
@@ -602,6 +603,7 @@ function waPanjang(k){const d=daysTo(k.habis),h=hargaOf(k);let txt=String(S().wa
   if(!h||!h.p)txt=txt.split("\n").filter(l=>!/\{ppn\}/.test(l)).join("\n");
   return fill(txt,{salam:salam(),nama:k.nama||k.perusahaan,perusahaan:kNm(k),lokasi:lokNm(k.lokasi),tgl_habis:fmtD(k.habis),sisa:d<0?"sudah lewat "+(-d)+" hari":d===0?"hari ini":d+" hari lagi",paket:k.paket||"",
     jumlah:h?fN(h.j):"-",ppn:h?fN(h.p):"0",total:h?fN(h.j+h.p):"-"})}
+function waSuratGrup(a){const jn=a.map(x=>(N(x.jml)||1)+" "+String(x.jenis||"surat").toLowerCase()).join(", "),dr=[...new Set(a.map(x=>x.dari).filter(Boolean))].join(", ");return waSurat(Object.assign({},a[0],{jenis:jn,jml:1,dari:dr||"-",foto:""}),true)}
 function waSurat(s,noLink){const k=kById(s.klien)||{},t=S().wa.surat||"",ft=s.foto&&!noLink?s.foto:"";
   let m=fill(t,{nama:k.nama||kNm(k),perusahaan:kNm(k),jenis:(N(s.jml)>1?N(s.jml)+" ":"")+(s.jenis||"surat").toLowerCase(),pengirim:s.dari||"-",tgl:fmtD(s.tgl),lokasi:lokNm(k.lokasi),foto:ft});
   if(!/\{foto\}/.test(t)&&ft)m+="\n\nFoto "+(s.jenis||"surat").toLowerCase()+": "+ft;   // link foto otomatis ditambahkan di akhir
@@ -797,10 +799,11 @@ function rSurat(){
   const all=D.surat.filter(s=>inLok(kById(s.klien))),q=norm(sQ);
   let L=all.filter(s=>sFil==="semua"||(sFil==="menunggu"?s.status==="menunggu":s.status!=="menunggu"));
   if(q)L=L.filter(s=>norm([kNm(kById(s.klien)),s.dari,s.ket,s.jenis].join(" ")).includes(q));
-  L.sort((a,b)=>sFil==="menunggu"?a.tgl.localeCompare(b.tgl):b.tgl.localeCompare(a.tgl));
+  L.sort((a,b)=>(sFil==="menunggu"?a.tgl.localeCompare(b.tgl):b.tgl.localeCompare(a.tgl))||a.klien.localeCompare(b.klien));
+  const gm=new Map(),shown=new Set();L.forEach(x=>{const q=x.klien+"|"+x.tgl,a=gm.get(q);if(a)a.push(x);else gm.set(q,[x])});
   let h=`<div class="bar"><div class="seg">${[["menunggu","Belum diambil"],["selesai","Selesai"],["semua","Semua"]].map(([k,l])=>`<button type="button" data-sf="${k}" class="${sFil===k?"on":""}">${l}<i>${all.filter(s=>k==="semua"||(k==="menunggu"?s.status==="menunggu":s.status!=="menunggu")).length}</i></button>`).join("")}</div>
     <input class="srch" type="search" placeholder="Cari klien, pengirim…" value="${esc(sQ)}" data-sq aria-label="Cari surat"><span class="sp"></span><button class="btn primary w-only" type="button" data-new="surat">+ Catat surat</button></div>`;
-  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Surat / paket</th><th>Datang</th><th>Status</th><th></th></tr></thead><tbody>${L.slice(0,300).map(s=>{const k=kById(s.klien);return `<tr class="cl" data-s="${esc(s.id)}"><td><label class="sck" onclick="event.stopPropagation()"><input type="checkbox" data-sck="${esc(s.id)}"${s.status!=="menunggu"?" checked":""}${canW()?"":" disabled"} aria-label="Sudah diambil"></label><b>${s.penting?"⚠ ":""}${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${sJ(s)} · ${esc(s.dari||"-")} · ${fmtDs(s.tgl)}${s.ket?" · "+esc(s.ket):""}${s.wa?" · WA ✓":""}</small><span class="mx" style="margin-top:3px">${sTag(s)}</span></td><td class="dcol">${sJ(s)} · ${esc(s.dari||"-")}${s.ket?`<small>${esc(s.ket)}</small>`:""}</td><td class="dcol">${fmtD(s.tgl)}${s.wa?`<small>WA ${fmtDs(s.wa)}</small>`:""}</td><td class="dcol">${sTag(s)}${s.status!=="menunggu"&&s.cara?`<small>${esc(s.cara)}</small>`:""}</td><td class="r act">${s.status==="menunggu"&&k?waBtn(k.wa,waSurat(s),`data-waS="${esc(s.id)}"`)+(canW()?` <button class="btn sm" type="button" data-sdone="${esc(s.id)}">Selesai</button>`:""):""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${sFil==="menunggu"?"Tidak ada surat yang menunggu 👍":"Belum ada data."}</p>`}</div>`;
+  h+=`<div class="card" style="padding:6px 16px">${L.length?`<div class="tw"><table class="tb resp"><thead><tr><th>Klien</th><th>Surat / paket</th><th>Datang</th><th>Status</th><th></th></tr></thead><tbody>${L.slice(0,300).map(s=>{const k=kById(s.klien),gq=s.klien+"|"+s.tgl,g=gm.get(gq);let hd="";if(g.length>1&&!shown.has(gq)){shown.add(gq);const op=g.filter(x=>x.status==="menunggu");hd=`<tr class="sgrp"><td colspan="5"><b>${esc(kNm(k))}</b> · ${g.length} item · ${fmtDs(s.tgl)}${op.length?` <span class="t w">${op.length} belum diambil</span>`:` <span class="t ok">semua selesai</span>`} <span class="sga">${op.length&&k&&k.wa?waBtn(k.wa,waSuratGrup(op)):""}${op.length&&canW()?` <button class="btn sm" type="button" data-sdoneall="${op.map(x=>esc(x.id)).join(",")}">Semua selesai</button>`:""}</span></td></tr>`}return hd+`<tr class="cl" data-s="${esc(s.id)}"><td><label class="sck" onclick="event.stopPropagation()"><input type="checkbox" data-sck="${esc(s.id)}"${s.status!=="menunggu"?" checked":""}${canW()?"":" disabled"} aria-label="Sudah diambil"></label><b>${s.penting?"⚠ ":""}${esc(kNm(k))}</b><small class="d-only">${esc(lokNm(k&&k.lokasi))}</small><small class="mx">${sJ(s)} · ${esc(s.dari||"-")} · ${fmtDs(s.tgl)}${s.ket?" · "+esc(s.ket):""}${s.wa?" · WA ✓":""}</small><span class="mx" style="margin-top:3px">${sTag(s)}</span></td><td class="dcol">${sJ(s)} · ${esc(s.dari||"-")}${s.ket?`<small>${esc(s.ket)}</small>`:""}</td><td class="dcol">${fmtD(s.tgl)}${s.wa?`<small>WA ${fmtDs(s.wa)}</small>`:""}</td><td class="dcol">${sTag(s)}${s.status!=="menunggu"&&s.cara?`<small>${esc(s.cara)}</small>`:""}</td><td class="r act">${s.status==="menunggu"&&k?waBtn(k.wa,waSurat(s),`data-waS="${esc(s.id)}"`)+(canW()?` <button class="btn sm" type="button" data-sdone="${esc(s.id)}">Selesai</button>`:""):""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="empty">${sFil==="menunggu"?"Tidak ada surat yang menunggu 👍":"Belum ada data."}</p>`}</div>`;
   $("#v-surat").innerHTML=h;
 }
 
@@ -1367,7 +1370,7 @@ function openEd(kind,rec){
       <label class="f full">Pengirim<input name="dari" list="dlDari" value="${esc(r.dari||"")}" maxlength="120" placeholder="mis. KPP Pratama, Bank BCA, BPJS, JNE"><datalist id="dlDari">${[...new Set(D.surat.map(s=>s.dari).filter(Boolean))].slice(0,60).map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
       <label class="f full">Keterangan<input name="ket" value="${esc(r.ket||"")}" maxlength="300" placeholder="opsional"></label>
       <label class="ck full"><input type="checkbox" name="penting"${r.penting?" checked":""}> ⚠ Penting (pajak, pengadilan, bank, dll)</label>
-      ${r.id?"":`<label class="ck full"><input type="checkbox" name="diambil"> Sudah diambil</label>`}
+      ${r.id?"":`<label class="ck full"><input type="checkbox" name="diambil"> Sudah diambil</label><div class="full" id="sMore"></div><button type="button" class="btn sm full" data-smore>＋ Tambah surat / paket lain (PT sama)</button>`}
       <label class="f full">Foto amplop / paket (opsional)<input type="file" name="fotoF" accept="image/*,application/pdf" capture="environment">${r.foto?`<a href="${esc(r.foto)}" target="_blank" rel="noopener" class="hint">Lihat foto tersimpan</a>`:""}</label>
       ${r.id?`<label class="f">Status<select name="status">${opt([["menunggu","Menunggu diambil"],["diambil","Sudah diambil"],["diteruskan","Diteruskan (kirim / scan)"]],r.status)}</select></label><label class="f">Tanggal selesai<input type="date" name="selesai" value="${esc(r.selesai||"")}"></label>
       <label class="f full">Diambil oleh / dikirim lewat<input name="cara" value="${esc(r.cara||"")}" maxlength="200" placeholder="mis. diambil Pak Budi, kirim GoSend, scan via WA"></label>`:""}`;
@@ -1477,6 +1480,7 @@ async function edSubmit(e){
       if(!r.id&&fv("diambil")){rec.status="diambil";rec.selesai=TODAY}
       if(r.id){rec.status=fv("status");rec.selesai=fv("selesai")||(rec.status!=="menunggu"?(r.selesai||TODAY):"");rec.cara=fv("cara")}
       if(!rec.klien)throw new Error("Pilih klien");
+      ED.extra=[...document.querySelectorAll("#sMore .sx")].map(e=>{const g=c=>e.querySelector(`[data-x=${c}]`).value.trim();return {j:g("j"),d:g("d"),n:Math.max(1,N(g("n"))||1),k:g("k")}});
       const file=$("#edFrm").elements.fotoF.files[0];
       if(file){if(file.size>15*1024*1024)throw new Error("File terlalu besar");const x=await shrink(file);const up=await call("upload",{name:"surat-"+rec.tgl+".jpg",mime:x.mime,data:x.data});rec.foto=up.url;
         try{ED.shareFile=b64File(x,(kNm(kById(rec.klien))+" - "+(rec.jenis||"surat")).replace(/[^\w .-]+/g,"").slice(0,60)+(x.mime==="application/pdf"?".pdf":".jpg"))}catch(_){}}
@@ -1491,6 +1495,7 @@ async function edSubmit(e){
       if(!rec.klien)throw new Error("Pilih klien");
     }
     const res=await call("save",{kind:k,rec});
+    if(k==="surat"&&!r.id&&ED.extra&&ED.extra.length){for(const x of ED.extra){const r2=await call("save",{kind:"surat",rec:Object.assign({},rec,{id:"",foto:"",jenis:x.j,dari:x.d,jml:x.n,ket:x.k})});D.surat.push(r2.rec);D.ver=r2.ver}ED.extra=[]}
     const arr=D[k],i=arr.findIndex(x=>x.id===res.rec.id);if(i>=0)arr[i]=res.rec;else arr.push(res.rec);
     const shf=k==="surat"&&!r.id&&res.rec.status==="menunggu"&&(ED.shareFile||res.rec.foto)?ED.shareFile||null:undefined;
     D.ver=res.ver;sSet(D);$("#edDlg").close();if(shf!==undefined)setTimeout(()=>tawarKirimFoto(res.rec,shf),250);if(res.panjang){toast("Tersimpan · sewa otomatis diperpanjang s.d. "+fmtD(res.panjang));await load()}else toast("Tersimpan");render();
@@ -1515,6 +1520,9 @@ async function quick(kind,id,patch,msg){
 document.addEventListener("click",e=>{
   const t=e.target;
   const cl=t.closest("[data-close]");if(cl){const d=cl.closest("dialog");if(d)d.close();return}
+  const sm=t.closest("[data-smore]");if(sm){const b=$("#sMore");if(b){const d=document.createElement("div");d.className="sx";d.innerHTML=`<select data-x="j">${opt([["Surat","Surat"],["Paket","Paket"],["Dokumen","Dokumen"]],"Surat")}</select><input data-x="d" placeholder="Pengirim" maxlength="120"><input data-x="n" type="number" min="1" max="999" value="1" aria-label="Jumlah"><input data-x="k" placeholder="Keterangan (opsional)" maxlength="300"><button type="button" class="btn sm" data-sxdel aria-label="Hapus">×</button>`;b.appendChild(d)}return}
+  const sxd=t.closest("[data-sxdel]");if(sxd){sxd.closest(".sx").remove();return}
+  const sda=t.closest("[data-sdoneall]");if(sda){(async()=>{for(const id of sda.dataset.sdoneall.split(",")){await quick("surat",id,{status:"diambil",selesai:TODAY},"Ditandai sudah diambil")}})();return}
   const sck=t.closest("[data-sck]");if(sck){const on=sck.checked;quick("surat",sck.dataset.sck,on?{status:"diambil",selesai:TODAY}:{status:"menunggu",selesai:""},on?"Ditandai sudah diambil":"Dikembalikan ke belum diambil");return}
   const v=t.closest("[data-view]");if(v){const d=v.closest("dialog");if(d)d.close();setView(v.dataset.view);return}
   const a=t.closest("[data-act]");if(a){const act=a.dataset.act;
