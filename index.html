@@ -742,10 +742,10 @@ function rKlien(){
   else L.sort((a,b)=>tb(b).localeCompare(tb(a))||String(b.dibuat||"").localeCompare(String(a.dibuat||""))||kNm(a).localeCompare(kNm(b)));
   const akt=all.filter(k=>["aktif","habis"].includes(sOf(k))).length,tg=D.tagihan.filter(t=>tOpen(t)&&inLok(kById(t.klien))).reduce((s,t)=>s+N(t.nominal),0);
   if(selK&&kWide()){const i=L.findIndex(k=>k.id===selK);if(i>=kLim)kLim=Math.ceil((i+1)/150)*150}
-  const LV=L.slice(0,kLim);
+  KEXP=L;const LV=L.slice(0,kLim);
   const wide=kWide();if(selK&&!kById(selK))selK=null;
   let h=`<div class="lv${wide&&selK?" has-det":""}"><div class="lv-main"><p class="lv-sum">${all.length} klien · ${akt} aktif · ${cnt("habis")} mau habis · ${cnt("lewat")} lewat masa sewa${tg?` · ${rpS(tg)} tagihan belum lunas`:""}</p>
-    <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
+    <div class="bar"><input class="srch lsrch" type="search" placeholder="Cari nama, perusahaan, WA, NPWP…" value="${esc(kQ)}" data-kq aria-label="Cari klien"><button class="btn" type="button" data-kx="xlsx" title="Download sesuai filter yang tampil">⤓ Excel</button><button class="btn" type="button" data-kx="pdf" title="Download sesuai filter yang tampil">⤓ PDF</button><button class="btn w-only" type="button" data-act="import">⤓ Import Excel</button><button class="btn primary w-only" type="button" data-new="klien">+ Klien</button></div>
     ${kFil==="bayar"?`<div class="banner" style="font-weight:500">🧾 Klien dengan tagihan sewa yang belum dibayar (termasuk tagihan perpanjangan otomatis). Buka klien → bagian <b>Tagihan</b> → <b>Tandai lunas</b> setelah dibayar; masa sewa otomatis maju. Pembayaran klien baru tetap dicatat di Prospek.</div>`:""}
     ${kFil==="lewat"&&cnt("lewat")&&canW()?`<div class="banner w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">Klien yang sudah lewat masa sewa dan tidak perpanjang sebaiknya ditandai <b>Berhenti</b> (data &amp; riwayat tetap tersimpan, tidak muncul di pengingat &amp; tagihan otomatis).</span><button class="btn sm" type="button" data-kstopall>Tandai semua ${cnt("lewat")} jadi Berhenti</button></div>`:""}
     <div class="chiprow">${[["semua","Semua"],["aktif","Aktif"],["habis","Mau habis"],["bayar","Belum bayar"],["nunggak","Nunggak"],["lewat","Lewat"],["baru","Lengkapi"],["berhenti","Berhenti"]].concat(cnt("dobel")||kFil==="dobel"?[["dobel","⚠️ Dobel"]]:[]).map(([k,l])=>`<button type="button" class="chp${kFil===k?" on":""}" data-kf="${k}">${l} <i>${cnt(k)}</i></button>`).join("")}</div>
@@ -942,6 +942,54 @@ async function lapExport(fmt){
 function rTagihan(){
   const tabs=`<div class="bar"><div class="seg">${[["tagihan","🧾 Tagihan"],["habis","⏳ Mau habis"],["laporan","📊 Laporan bulanan"]].map(([k,l])=>`<button type="button" data-tt="${k}" class="${tTab===k?"on":""}">${l}</button>`).join("")}</div></div>`;
   $("#v-tagihan").innerHTML=tabs+(tTab==="habis"?rHabis():tTab==="laporan"?rLaporan():rTagihanList()+(tTab==="tagihan"&&tTot>tLim?`<div style="text-align:center;margin-top:10px"><button class="btn" type="button" data-tmore>Tampilkan ${Math.min(150,tTot-tLim)} lagi</button><p class="lv-sum" style="margin-top:6px">${tLim} dari ${tTot} ditampilkan</p></div>`:""));
+}
+
+
+/* ---------- Export klien (persis sheet "Input" di Kontrak VO.xlsx) ---------- */
+let KEXP=[];
+const kKode=p=>/silver/i.test(p||"")?"SVR":/gold/i.test(p||"")?"GLD":"BSC";
+function kRows(list){return list.slice().sort((a,b)=>String(a.mulai||"9999").localeCompare(String(b.mulai||"9999"))||kNm(a).localeCompare(kNm(b)))}
+function kBuildSheet(XLSX,list){
+  const L=kRows(list),H=["No","Nama PT Klien","No NPWP","Nama Klien","Jabatan","Email","No tlp/ WA","Paket","Harga Sewa","Tanggal Mulai","Tanggal Berakhir","Jangka Waktu","Status Code","x","Nama Agen","Paket","payment \nizinin - vorent","NIK KTP/Paspor","Alamat KTP","Kel","Kec","Kota","Alamat Kantor Operasional","Month","Mnth txt","Year","Vendor","PPN 11%","Final 10%","Total",null,"Tagih"];
+  const dt=d=>d?new Date(d+"T00:00:00Z"):"",day=864e5,today=new Date(TODAY+"T00:00:00Z"),ws={},COL=i=>XLSX.utils.encode_col(i);
+  const put=(c,r,v,o)=>{const x=Object.assign({},o||{});if(x.f===undefined){x.t=v instanceof Date?"d":typeof v==="number"?"n":"s";x.v=v}ws[COL(c)+r]=x};
+  const hs={font:{bold:true,name:"Arial"},alignment:{horizontal:"center",vertical:"center",wrapText:true}};
+  H.forEach((h,c)=>{if(h!=null)put(c,1,h,{s:c===0?Object.assign({fill:{fgColor:{rgb:"FFFF00"}}},hs):hs})});
+  ws["AE1"]={t:"n",f:"TODAY()",v:Math.round((today-new Date(Date.UTC(1899,11,30)))/day),z:"dd-mmm-yy",s:hs};
+  const money='_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-',ser=d=>Math.round((d-new Date(Date.UTC(1899,11,30)))/day);
+  L.forEach((k,i)=>{const r=i+2,m=k.mulai?dt(k.mulai):"",h=k.habis?dt(k.habis):"",ha=N(k.harga);
+    put(0,r,String(i+1));put(1,r,k.perusahaan||k.nama||"");put(2,r,k.npwp||"");put(3,r,k.nama||"");put(4,r,k.jabatan||"");put(5,r,k.email||"");put(6,r,k.wa||"");put(7,r,k.paket||"");
+    put(8,r,ha,{z:money,s:{numFmt:money}});if(m)put(9,r,m,{z:"d-mmm-yy"});if(h)put(10,r,h,{z:"d-mmm-yy",s:{fill:{fgColor:{rgb:"FFFF00"}},alignment:{horizontal:"center"}}});
+    put(11,r,k.lama?lamaKata(k.lama):"");put(12,r,k.sc||"");
+    if(m&&h)ws["N"+r]={t:"n",f:`IF(AND(J${r}<>"",K${r}<>""),K${r}-J${r},"")`,v:ser(h)-ser(m)};
+    put(15,r,kKode(k.paket));put(16,r,k.skd?"No:"+k.skd:"");put(17,r,k.ktp||"");put(18,r,k.alKtp||"");put(19,r,k.kel||"");put(20,r,k.kec||"");put(21,r,k.kota||"");put(22,r,k.alKantor||"");
+    if(m){ws["X"+r]={t:"n",f:`IF(J${r}<>"",MONTH(J${r}),"")`,v:m.getUTCMonth()+1};put(24,r,BLN_L[m.getUTCMonth()]);ws["Z"+r]={t:"n",f:`IF(J${r}<>"",YEAR(J${r}),"")`,v:m.getUTCFullYear()}}
+    put(26,r,"vorent");const p=Math.round(ha*.11),f=Math.round(ha*.1);
+    ws["AB"+r]={t:"n",f:`I${r}*11%`,v:p,z:money,s:{numFmt:money}};ws["AC"+r]={t:"n",f:`I${r}*10%`,v:f,z:money,s:{numFmt:money}};ws["AD"+r]={t:"n",f:`AB${r}+AC${r}`,v:p+f,z:money,s:{numFmt:money}};
+    if(h){const sisa=ser(h)-ser(today);ws["AE"+r]={t:"n",f:`IF(K${r}<>"",K${r}-$AE$1,"")`,v:sisa};ws["AF"+r]={t:sisa<15?"s":"n",f:`IF(AE${r}<>"",IF(AE${r}<15,"tagih",0),"")`,v:sisa<15?"tagih":0}}
+  });
+  const n=L.length+1;ws["!ref"]="A1:AF"+n;ws["!autofilter"]={ref:"A1:AF"+n};
+  ws["!cols"]=[7,36.3,22.7,41.6,16.6,33.9,16.4,7.4,11.3,11,12,10,8.1,6.6,9.3,5.6,28.7,22.4,21.6,18.9,18.4,21.7,26,9.4,10,7,9.4,12,12,12,16.6,9.4].map(w=>({wch:w}));ws["!rows"]=[{hpt:32}];
+  return ws;
+}
+async function kExport(fmt){
+  const L=KEXP;if(!L.length){toast("Tidak ada klien di filter ini");return}
+  const stamp=TODAY,nm="Klien VO "+stamp;toast("Menyiapkan file…");
+  try{
+    if(fmt==="xlsx"){
+      if(!(window.XLSX&&window.XLSX.__sty)){window.XLSX=undefined;await ldJs("https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js");window.XLSX.__sty=1}
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,kBuildSheet(XLSX,L),"Input");XLSX.writeFile(wb,nm+".xlsx");return}
+    if(fmt==="pdf"){
+      if(!window.jspdf)await ldJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+      if(!(window.jspdf&&window.jspdf.jsPDF.API.autoTable))await ldJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js");
+      const R=kRows(L),doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"landscape",compress:true});
+      doc.setFontSize(12);doc.setFont("helvetica","bold");doc.text("Data Klien Virtual Office — "+fmtD(TODAY),8,10);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(R.length+" klien",8,14.5);
+      doc.autoTable({startY:17,margin:{left:8,right:8,bottom:8},theme:"grid",styles:{fontSize:6.2,cellPadding:1,lineColor:[210,214,222],lineWidth:.1,overflow:"linebreak"},headStyles:{fillColor:[15,139,141],textColor:255,fontSize:6.4,halign:"center"},
+        head:[["No","Nama PT Klien","No NPWP","Nama Klien","Jabatan","No tlp/ WA","Paket","Harga Sewa","Tgl Mulai","Tgl Berakhir","Jangka","Status Code","No Kontrak"]],
+        body:R.map((k,i)=>[i+1,kNm(k),k.npwp||"",k.nama||"",k.jabatan||"",k.wa||"",k.paket||"",N(k.harga)?fN(k.harga):"",fmtX(k.mulai),fmtX(k.habis),k.lama?lamaKata(k.lama):"",k.sc||"",k.skd?"No:"+k.skd:""]),
+        columnStyles:{0:{cellWidth:8},7:{halign:"right"},8:{cellWidth:16},9:{cellWidth:16},11:{halign:"center"}}});
+      doc.save(nm+".pdf");return}
+  }catch(e){toast(e.message||"Gagal membuat file")}
 }
 
 /* ---------- Pengaturan ---------- */
@@ -1545,6 +1593,7 @@ document.addEventListener("click",e=>{
   if(t.closest("[data-kmore]")){kLim+=150;rKlien();return}
   const sf=t.closest("[data-sf]");if(sf){sFil=sf.dataset.sf;rSurat();return}
   const tf=t.closest("[data-tf]");if(tf){tFil=tf.dataset.tf;tLim=150;rTagihan();return}
+  const kx=t.closest("[data-kx]");if(kx){kExport(kx.dataset.kx);return}
   const tmo=t.closest("[data-tmore]");if(tmo){tLim+=150;rTagihan();return}
   const tt=t.closest("[data-tt]");if(tt){tLim=150;tTab=tt.dataset.tt;ls.set("vo_ttab",tTab);rTagihan();return}
   const hf=t.closest("[data-hf]");if(hf){hFil=hf.dataset.hf;rTagihan();return}
