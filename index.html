@@ -62,8 +62,19 @@ a{color:var(--acc-ink)}
 .shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
 .side{background:var(--panel);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
 .side-brand{display:flex;gap:10px;align-items:center;margin-bottom:14px}.side-brand b{display:block;font-size:15.5px}.side-brand small{display:block;color:var(--ink-3);font-size:12px;line-height:1.25}
-.sw{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px;font-size:12.5px;font-weight:700}
-.sw a,.sw span{flex:1;text-align:center;padding:7px 0;border-radius:8px;color:var(--ink-3);text-decoration:none}.sw span.on{background:var(--panel);color:var(--acc-ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.mode-sw{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:3px;margin:4px 0 10px}
+.mode-sw[hidden]{display:none}
+.mode-sw>*{flex:1;text-align:center;padding:8px 6px;border-radius:9px;font-size:13.5px;font-weight:650;color:var(--ink-2);text-decoration:none}
+.mode-sw .on{background:var(--panel);color:#0F8B8D;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.mode-sw a:hover{color:var(--ink)}
+.mode-card{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0 0 12px}
+.mode-card[hidden]{display:none}
+.mode-card .mc{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);text-decoration:none;position:relative}
+.mode-card .mc.on{border-color:#0F8B8D;background:color-mix(in srgb,#0F8B8D 7%,var(--panel))}
+.mode-card .mc i{font-style:normal;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#3B47D9;color:#fff;font-weight:800;flex:none}
+.mode-card .mc i.f{background:#0E9F6E}.mode-card .mc i.v{background:#0F8B8D;font-size:11px}
+.mode-card .mc b{display:block;font-size:14px}.mode-card .mc small{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.3}
+.mode-card .mc em{position:absolute;top:6px;right:9px;font-style:normal;color:#0F8B8D;font-weight:800;font-size:12px}
 .lokSel{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel);font-weight:650;margin-bottom:12px}
 .snav{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:none;color:var(--ink-2);font-weight:600;font-size:14px;cursor:pointer;text-align:left;margin-bottom:2px}
 .snav svg{width:19px;height:19px;flex:none}.snav.on{background:var(--acc-soft);color:var(--acc-ink)}.snav:hover:not(.on){background:var(--panel-2)}
@@ -365,7 +376,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 <div id="app" class="shell" hidden>
   <aside class="side" aria-label="Menu utama">
     <div class="side-brand"><span class="logo">VO</span><div><b>Virtual Office</b><small>Sewa, surat &amp; ruang meeting</small></div></div>
-    <div class="sw" id="appSw"></div>
+    <div class="mode-sw" id="appSw" hidden></div>
     <select class="lokSel" data-lok aria-label="Lokasi"></select>
     <button type="button" class="snav" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
     <button type="button" class="snav" data-view="klien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg>Klien VO<i class="bdg" data-b="klien" hidden></i></button>
@@ -409,7 +420,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
   <div class="mh"><h2>Menu</h2><button class="x" type="button" data-close aria-label="Tutup">×</button></div>
   <div style="padding:0 10px 14px">
     <p class="hint" style="margin:0 8px 8px">Masuk sebagai <b data-uname></b> · <span data-urole></span> · <span class="sync" data-sync></span></p>
-    <div id="menuApps"></div>
+    <div class="mode-card" id="menuApps" hidden></div>
     <button type="button" class="it w-only" data-act="add">＋ Catat (surat / booking / klien / tagihan)</button>
     <button type="button" class="it" data-view="kontrak">📄 Kontrak (rekap &amp; daftar)</button>
     <button type="button" class="it" data-view="tagihan">🧾 Tagihan, mau habis &amp; laporan</button>
@@ -575,9 +586,9 @@ function applyUser(){normSet();
   $$("[data-ini]").forEach(e=>e.textContent=ini);$$("[data-uname]").forEach(e=>e.textContent=u.name);
   $$("[data-urole]").forEach(e=>e.textContent="Virtual Office "+(u.vo==="kelola"?"kelola":"lihat"));
   document.body.classList.toggle("ro",!canW());
-  const apps=[];if(u.pro!==false)apps.push(`<a href="${esc(PRO_URL)}#p">Prospek</a>`);if(u.fin)apps.push(`<a href="${esc(FIN_URL)}">Finance</a>`);
-  $("#appSw").innerHTML=apps.length?apps.join("")+`<span class="on">VO</span>`:"";$("#appSw").hidden=!apps.length;
-  $("#menuApps").innerHTML=(u.pro!==false?`<a class="it" href="${esc(PRO_URL)}#p">↗ Buka Prospek</a>`:"")+(u.fin?`<a class="it" href="${esc(FIN_URL)}">↗ Buka Finance</a>`:"");
+  const hp=u.pro!==false,hf=!!u.fin,multi=hp||hf;
+  $("#appSw").innerHTML=(hp?`<a href="${esc(PRO_URL)}#p">Prospek</a>`:"")+(hf?`<a href="${esc(FIN_URL)}">Finance</a>`:"")+`<span class="on">VO</span>`;$("#appSw").hidden=!multi;
+  $("#menuApps").innerHTML=(hp?`<a class="mc" href="${esc(PRO_URL)}#p"><i>P</i><span><b>Prospek</b><small>Klien, follow-up, invoice</small></span></a>`:"")+(hf?`<a class="mc" href="${esc(FIN_URL)}"><i class="f">F</i><span><b>Finance</b><small>Kas, transaksi, pajak</small></span></a>`:"")+`<span class="mc on"><i class="v">VO</i><span><b>Virtual Office</b><small>Klien, kontrak, surat</small></span><em>✓</em></span>`;$("#menuApps").hidden=!multi;
   const d=new Date(TODAY+"T00:00:00Z");$("#tDate").textContent=HARI[d.getUTCDay()]+", "+d.getUTCDate()+" "+BLN_L[d.getUTCMonth()]+" "+d.getUTCFullYear();
   if(LOK&&!lokOf(LOK))LOK="";
   const opts=`<option value="">📍 Semua lokasi</option>`+S().lokasi.map(l=>`<option value="${esc(l.id)}"${l.id===LOK?" selected":""}>📍 ${esc(l.n)}</option>`).join("");
