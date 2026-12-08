@@ -12,7 +12,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0B1020;--panel:#141A2C;--ink:#E8ECF5;--ink-2:#A5AEC2;--ink-3:#6E7890;--line:#252E45;--ok:#5EE0AE;--ok-soft:rgba(52,211,153,.13);--bad:#FCA5A5;--bad-soft:rgba(248,113,113,.14);--warn:#F8C77A;--warn-soft:rgba(245,180,84,.14)}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:440px;width:100%}
-.logo{display:block;height:44px;margin:0 auto 14px;background:#fff;border-radius:8px;padding:4px 8px}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 16px}.brand img{height:30px;width:auto}.brand b{font-size:19px;font-weight:800;letter-spacing:.2px;background:linear-gradient(90deg,#E11D2E,#FF4F9A);-webkit-background-clip:text;background-clip:text;color:transparent}
 .st{display:flex;gap:10px;align-items:center;border-radius:12px;padding:12px 14px;font-weight:800;font-size:16px;margin-bottom:16px}
 .st.ok{background:var(--ok-soft);color:var(--ok)}.st.bad{background:var(--bad-soft);color:var(--bad)}.st.w{background:var(--warn-soft);color:var(--warn)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}.kv span{color:var(--ink-3)}.kv b{text-align:right;font-weight:650}
@@ -20,7 +20,7 @@ p{color:var(--ink-2);font-size:13px;line-height:1.5;margin:14px 0 0}
 </style>
 </head>
 <body>
-<div class="card"><img class="logo" src="icons/vorent-logo.png" alt="Vorent Office"><div id="out"><p style="text-align:center">Memeriksa dokumen…</p></div></div>
+<div class="card"><div class="brand"><img src="icons/v-mark.png" alt=""><b>Vorent Office Indonesia</b></div><div id="out"><p style="text-align:center">Memeriksa dokumen…</p></div></div>
 <script>
 (function(){
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
