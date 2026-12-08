@@ -1512,11 +1512,12 @@ async function edDelete(){
   try{const k=ED.kind,id=ED.rec.id;const res=await call("del",{kind:k,id});D[k]=D[k].filter(x=>x.id!==id);D.ver=res.ver;sSet(D);$("#edDlg").close();toast("Dihapus");render();if($("#detDlg").open&&k!=="klien"&&ED.rec.klien)openKlien(ED.rec.klien);else if(k==="klien")$("#detDlg").close()}
   catch(x){$("#edErr").textContent=x.message}
 }
-async function quick(kind,id,patch,msg){
+async function quick(kind,id,patch,msg){   // langsung tampil di layar, server menyusul di belakang (balik lagi kalau gagal)
   const cur=D[kind].find(x=>x.id===id);if(!cur||!canW())return;
-  try{const res=await call("save",{kind,rec:Object.assign({},cur,patch)});const i=D[kind].findIndex(x=>x.id===id);D[kind][i]=res.rec;D.ver=res.ver;sSet(D);
-    if(res.panjang){toast(msg+" · sewa otomatis diperpanjang s.d. "+fmtD(res.panjang));await load()}else toast(msg);render();if($("#detDlg").open&&res.rec.klien)openKlien(res.rec.klien)}
-  catch(x){toast(x.message)}
+  const old=Object.assign({},cur);Object.assign(cur,patch);toast(msg);render();if($("#detDlg").open&&cur.klien)openKlien(cur.klien);
+  try{const res=await call("save",{kind,rec:Object.assign({},old,patch)});const i=D[kind].findIndex(x=>x.id===id);if(i>=0)D[kind][i]=res.rec;D.ver=res.ver;sSet(D);
+    if(res.panjang){toast(msg+" · sewa otomatis diperpanjang s.d. "+fmtD(res.panjang));await load()}else render();if($("#detDlg").open&&res.rec.klien)openKlien(res.rec.klien)}
+  catch(x){const i=D[kind].findIndex(y=>y.id===id);if(i>=0)Object.assign(D[kind][i],old);toast("Gagal disimpan, dikembalikan: "+x.message);render()}
 }
 
 /* ---------- event ---------- */
@@ -1525,7 +1526,7 @@ document.addEventListener("click",e=>{
   const cl=t.closest("[data-close]");if(cl){const d=cl.closest("dialog");if(d)d.close();return}
   const sm=t.closest("[data-smore]");if(sm){const b=$("#sMore");if(b){const d=document.createElement("div");d.className="sx";d.innerHTML=`<select data-x="j">${opt([["Surat","Surat"],["Paket","Paket"],["Dokumen","Dokumen"]],"Surat")}</select><input data-x="d" placeholder="Pengirim" maxlength="120"><input data-x="n" type="number" min="1" max="999" value="1" aria-label="Jumlah"><input data-x="k" placeholder="Keterangan (opsional)" maxlength="300"><button type="button" class="btn sm" data-sxdel aria-label="Hapus">×</button>`;b.appendChild(d)}return}
   const sxd=t.closest("[data-sxdel]");if(sxd){sxd.closest(".sx").remove();return}
-  const sda=t.closest("[data-sdoneall]");if(sda){(async()=>{for(const id of sda.dataset.sdoneall.split(",")){await quick("surat",id,{status:"diambil",selesai:TODAY},"Ditandai sudah diambil")}})();return}
+  const sda=t.closest("[data-sdoneall]");if(sda){sda.dataset.sdoneall.split(",").forEach(id=>quick("surat",id,{status:"diambil",selesai:TODAY},"Ditandai sudah diambil"));return}
   const sck=t.closest("[data-sck]");if(sck){const on=sck.checked;quick("surat",sck.dataset.sck,on?{status:"diambil",selesai:TODAY}:{status:"menunggu",selesai:""},on?"Ditandai sudah diambil":"Dikembalikan ke belum diambil");return}
   const v=t.closest("[data-view]");if(v){const d=v.closest("dialog");if(d)d.close();setView(v.dataset.view);return}
   const a=t.closest("[data-act]");if(a){const act=a.dataset.act;
