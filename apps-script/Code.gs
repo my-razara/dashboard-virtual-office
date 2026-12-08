@@ -475,6 +475,7 @@ function save(token, kind, rec) {
     let panjang = '';
     if (kind === 'tagihan') { if (cur) { o.auto = cur.auto; if (cur.terap === 'ya') o.terap = 'ya'; } else { o.auto = ''; if (o.terap !== 'ya') o.terap = ''; } panjang = terapLunas_(o, cur, u); }
     write_(kind, o, cur ? cur._row : null);
+    if (kind === 'klien' && cur) { try { konSync_(Object.assign({}, cur, o)); } catch (e) {} }
     bump_();
     const out = read_(kind).find(x => x.id === o.id); delete out._row;
     return { rec: out, ver: ver_(), panjang: panjang };
@@ -609,6 +610,18 @@ function konLog_(k, x) {
   KON_F_.forEach(f => { o[f] = k[f] == null ? '' : k[f]; });
   write_('kon', o); bump_();
   return o;
+}
+// data klien dilengkapi → baris riwayat kontrak yang periodenya sama (mulai + berakhir) ikut diperbarui
+function konSync_(k) {
+  if (!k.mulai || !k.habis) return;
+  const ups = [];
+  read_('kon').forEach(c => {
+    if (c.klien !== k.id || c.mulai !== k.mulai || c.habis !== k.habis) return;
+    const o = { pt: k.perusahaan || k.nama, skd: k.skd || c.skd };
+    KON_F_.forEach(f => { if (k[f] != null && String(k[f]) !== '' && String(k[f]) !== String(c[f])) o[f] = k[f]; });
+    ups.push({ row: c._row, o: o });
+  });
+  if (ups.length) writeMany_('kon', ups);
 }
 function kontrakList(token) {
   who_(token);
