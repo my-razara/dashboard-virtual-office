@@ -811,7 +811,9 @@ function openKlien(id){
 /* ---------- Surat ---------- */
 const sJ=s=>esc(s.jenis)+(N(s.jml)>1?" ×"+N(s.jml):"");
 const SJT=7;   // batas ambil surat/paket: 7 hari sejak datang
-const sTag=s=>s.status==="menunggu"?`<span class="t ${sDays(s)>SJT?"bad":"w"}">Aktif · ${sDays(s)>SJT?"lewat jatuh tempo "+(sDays(s)-SJT)+" hari":"jatuh tempo "+fmtDs(addD(s.tgl,SJT))}</span>`:s.status==="diambil"?`<span class="t ok">diambil</span>`:`<span class="t ok">diteruskan</span>`;
+const sTag=s=>{if(s.status!=="menunggu")return s.status==="diambil"?`<span class="t ok">diambil</span>`:`<span class="t ok">diteruskan</span>`;
+  const k=kById(s.klien);if(!k)return `<span class="t w">Menunggu</span>`;const st=kState(k),d=k.habis?daysTo(k.habis):0;
+  return st==="berhenti"?`<span class="t m">Menunggu · klien berhenti</span>`:st==="baru"?`<span class="t b">Menunggu · masa sewa belum diisi</span>`:st==="lewat"?`<span class="t bad">Menunggu · lewat jatuh tempo ${-d} hari</span>`:`<span class="t ${st==="habis"?"w":"ok"}">Menunggu · jatuh tempo ${esc(fmtD(k.habis))}</span>`};
 
 let KON=[],KONL=0,KONV="",KONERR="",KONBUSY=0,konP="semua",konV="semua",konT=false,konLim=100,konQ="";
 async function konLoad(){
