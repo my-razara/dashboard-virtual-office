@@ -183,7 +183,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.k b{font-size:19px}
   .g2{grid-template-columns:1fr}
   .m-only{display:inline-flex}.d-only{display:none!important}
-  .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
+  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
   .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--ink-3);cursor:pointer;position:relative}
   .bnav button svg{width:22px;height:22px}.bnav button.on{color:var(--acc-ink)}
   .bnav .bdg{position:absolute;top:-2px;left:calc(50% + 6px);font-size:10px;padding:0 5px}
@@ -413,6 +413,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
     <button type="button" data-view="klien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6"/></svg>Klien<i class="bdg" data-b="klien" hidden></i></button>
     <button type="button" data-view="surat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Surat<i class="bdg" data-b="surat" hidden></i></button>
     <button type="button" data-view="ruang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ruang</button>
+    <button type="button" data-view="kontrak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Kontrak</button>
   </nav>
 </div>
 
@@ -844,7 +845,7 @@ function rKontrak(){
   const seg=(arr,cur,at)=>`<div class="seg">${arr.map(([k,l])=>`<button type="button" ${at}="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div>`;
   const uniq=new Set(all.map(x=>norm(x.pt))).size;
   let h=`<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">${kk("Hari ini","hari")}${kk("Minggu ini","minggu")}${kk("Bulan ini","bulan")}<div class="card k click" data-kp="semua"><small>Semua kontrak</small><b class="num">${all.length}</b><span class="mu">${uniq} PT</span></div></div>
-  <div class="bar" style="flex-wrap:wrap;gap:8px"><input type="search" data-konq value="${esc(konQ)}" placeholder="Cari nama PT…" style="min-width:150px;flex:1">${seg([["hari","Hari ini"],["minggu","Minggu ini"],["mgl","Minggu lalu"],["bulan","Bulan ini"],["bl","Bulan lalu"],["semua","Semua"]],konP,"data-kp")}${seg([["semua","Semua versi"],["biasa","Biasa (QR)"],["pkp","PKP/KPP"]],konV,"data-kv")}<button type="button" class="btn sm${konT?" primary":""}" data-kt>Belum TTD</button><span class="sp"></span><button type="button" class="btn sm" data-konx>⤓ Excel (format Input)</button></div>
+  <div class="bar" style="flex-wrap:wrap;gap:8px"><input class="srch lsrch" type="search" data-konq value="${esc(konQ)}" placeholder="Cari nama PT…" aria-label="Cari kontrak" style="flex:1 1 100%">${seg([["hari","Hari ini"],["minggu","Minggu ini"],["mgl","Minggu lalu"],["bulan","Bulan ini"],["bl","Bulan lalu"],["semua","Semua"]],konP,"data-kp")}${seg([["semua","Semua versi"],["biasa","Biasa (QR)"],["pkp","PKP/KPP"]],konV,"data-kv")}<button type="button" class="btn sm${konT?" primary":""}" data-kt>Belum TTD</button><span class="sp"></span><button type="button" class="btn sm" data-konx>⤓ Excel (format Input)</button></div>
   <div class="banner" style="margin:8px 0">${L.length} kontrak${konP!=="semua"||konQ?" di filter ini":""}</div>`;
   h+=L.length?`<div class="tw"><table class="tb"><thead><tr><th>Perusahaan</th><th>Mulai – berakhir</th><th>Paket · harga</th><th>Code</th><th>TTD</th><th></th></tr></thead><tbody>${L.slice(0,konLim).map(x=>`<tr><td><b>${esc(x.pt||"–")}</b><small>${esc([x.ver==="pkp"?"PKP":x.ver==="qr"?"Biasa":"",x.no].filter(Boolean).join(" · "))}</small></td><td>${esc(x.mulai||x.tgl)} – ${esc(x.habis||"")}</td><td>${esc(x.paket||"")}${x.harga?" · "+rp(x.harga):""}</td><td>${esc(x.sc||"")}</td><td>${ttd(x)?"✓":"–"}</td><td>${x.id?`<button type="button" class="btn sm" data-kkon="${esc(x.id)}">Buka</button>`:""}</td></tr>`).join("")}</tbody></table></div>${L.length>konLim?`<button type="button" class="btn" style="margin:10px 0" data-konmore>Tampilkan lagi (${L.length-konLim})</button>`:""}`:`<p class="mu">Belum ada kontrak di filter ini.</p>`;
   const had=document.activeElement&&document.activeElement.matches&&document.activeElement.matches("[data-konq]");
@@ -964,7 +965,7 @@ function rLaporan(){
   return h;
 }
 const ldJs=u=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=()=>no(new Error("Gagal memuat pustaka. Cek internet lalu coba lagi."));document.head.appendChild(e)});
-const dFile=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+const dFile=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)};
 const dSerial=d=>d?new Date(d+"T00:00:00Z"):"";
 async function lapExport(fmt){
   const R=laporanRows(lapYm),T=lapTot(R),nm="Laporan VO "+lapYm;
@@ -1204,7 +1205,7 @@ function kontrakHtml(k,o){
   const sy=String(S().syarat||SYARAT_DEF).split(/\n-{3,}\n/);
   const syHtml=t=>t.split(/\n{2,}/).map(p=>{const ls=p.split("\n");return ls.map(l=>/^\d+\.\d+\s+[A-Z]/.test(l.trim())?`<h4>${esc(l.trim())}</h4>`:/^Syarat dan Ketentuan/i.test(l.trim())?`<h3>${esc(l.trim())}</h3>`:`<p>${esc(l)}</p>`).join("")}).join("");
   const tgl=o.tgl;
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kontrak VO - ${esc(kNm(k))}${o.pkp?" (PKP)":pakaiQr?"":" (tanpa QR)"}</title><style>
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kontrak VO - ${esc(kNm(k))}${o.pkp?" (PKP)":pakaiQr?"":" (tanpa QR)"}</title><style>
 body.edit .page{outline:2px dashed #0F8B8D;outline-offset:-4px;cursor:text}@media print{body.edit .page{outline:none}}
 @page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#e9ebef;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#111;font-size:9.5pt}
 .bar{position:sticky;top:0;background:#111827;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}.bar button.p{background:#0F8B8D;color:#fff}.bar button.wa{background:#25D366;color:#fff}
@@ -1232,8 +1233,8 @@ table.kv{width:100%;border-collapse:collapse;margin-bottom:3mm}.kv th{text-align
 .skd .sg{margin:14mm 0 0 15mm}.skd .sg .ttdimg{width:56mm;margin:1mm 0 0 -14mm}.skd .sg u{display:block;margin-top:-8mm;position:relative}.skd .qr{margin-left:0;margin-top:4mm}
 .sy{font-size:8.6pt;line-height:1.38}.sy h3{font-size:10pt;margin:0 0 3mm}.sy h4{font-size:9pt;margin:3mm 0 1mm}.sy p{margin:0 0 1mm;text-align:justify}
 .paraf{position:absolute;right:14mm;bottom:12mm;font-size:8.5pt;color:#333}.paraf span{display:inline-block;width:30mm;border-bottom:1px solid #333;margin-left:2mm}
-@media print{body{background:#fff}.bar,.noprint{display:none}.page{margin:0;box-shadow:none;page-break-after:always;break-after:page}.page:last-of-type{page-break-after:auto;break-after:auto}}
-</style></head><body><div class="bar"><span>${o.pkp?"Kontrak PKP — klik teks untuk mengedit · ":"Kontrak &amp; surat domisili — "}${esc(kNm(k))}</span>${o.pkp?`<button type="button" id="edTg">✎ Edit: ON</button>`:""}<button class="wa" id="waPdf" type="button">✆ Kirim ke WA</button><button class="p" id="dlPdf" type="button">⤓ PDF</button><button type="button" onclick="print()">Cetak</button></div>
+@media (max-width:820px){.bar{padding:8px 10px;gap:6px;flex-wrap:wrap}.bar span{flex:1 1 100%}.bar button{padding:8px 10px;flex:1}.page{margin:8px 0}}@media print{body{background:#fff}.bar,.noprint{display:none}.page{margin:0;box-shadow:none;page-break-after:always;break-after:page}.page:last-of-type{page-break-after:auto;break-after:auto}}
+</style></head><body><div class="bar"><span>${o.pkp?"Kontrak PKP — klik teks untuk mengedit · ":"Kontrak &amp; surat domisili — "}${esc(kNm(k))}</span>${o.pkp?`<button type="button" id="edTg">✎ Edit: ON</button>`:""}<button class="wa" id="waPdf" type="button">✆ Kirim ke WA</button><button class="p" id="dlPdf" type="button">⤓ PDF</button><button type="button" onclick="print()">Cetak</button><button type="button" id="ktX" class="noprint">✕</button></div>
 <div class="page">
  <div class="hd"><div><b>Welcome to ${esc(K.singkat||"Vorent Office")}</b><small>Perjanjian Sewa Menyewa Kantor Virtual antara ${esc(K.singkat||"")} dengan Klien dibawah ini</small></div><div class="pt">${esc(String(K.nama||"").toUpperCase())}</div></div>
  <div class="cols"><div>
@@ -1272,14 +1273,17 @@ ${o.pkp?`<${"script"}>(function(){var on=true,P=document.querySelectorAll(".page
 var WA_NO=${JSON.stringify(waNum(k.wa||""))},WA_MSG=${JSON.stringify(waKontrak(k)).replace(/</g,"\u003c")};
 /* PDF dibuat dari tampilan ini persis (tiap halaman difoto lalu disusun jadi A4), jadi warna & format sama dengan preview */
 var FN=${JSON.stringify(("Kontrak VO - "+kNm(k)+(o.pkp?" (PKP)":pakaiQr?"":" (tanpa QR)")).replace(/[\\/:*?"<>|]+/g,"-")+".pdf").replace(/</g,"\\u003c")};
+var PW=794;function fit(f){var z=Math.min(1,innerWidth/PW);document.querySelectorAll(".page").forEach(function(e){e.style.zoom=f||z>=1?"":z})}fit();addEventListener("resize",fit);
+document.getElementById("ktX").onclick=function(){if(window.parent&&window.parent.ktClose)window.parent.ktClose();else window.close()};
+function simpan(pdf){var bl=pdf.output("blob");if(window.parent&&window.parent!==window&&window.parent.dFile)window.parent.dFile(bl,FN);else pdf.save(FN)}
 function lib(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("lib"))};document.head.appendChild(s)})}
 async function buatPdf(b,q){if(!window.html2canvas)await lib("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
     if(!window.jspdf)await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true}),P=document.querySelectorAll(".page");
     for(var i=0;i<P.length;i++){b.textContent="Halaman "+(i+1)+"/"+P.length+"…";
-      var c=await html2canvas(P[i],{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:900,scrollX:0,scrollY:-window.scrollY});
-      if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",q||0.95),"JPEG",0,0,210,297)}
+      fit(1);var c=await html2canvas(P[i],{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:900,scrollX:0,scrollY:-window.scrollY});
+      fit();if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",q||0.95),"JPEG",0,0,210,297)}
     return pdf}
 /* kirim ke WA: file PDF lewat menu Bagikan HP, atau link PDF (diupload ke Drive) langsung ke nomor klien */
 var PDF=null,FILE=null,box=document.getElementById("waBox"),info=document.getElementById("waInfo"),bS=document.getElementById("waShare"),bL=document.getElementById("waLink");
@@ -1292,24 +1296,26 @@ document.getElementById("waPdf").onclick=async function(){var b=this,t=b.textCon
   b.disabled=false;b.textContent=t};
 bS.onclick=async function(){try{await navigator.share({files:[FILE],text:WA_MSG});box.hidden=true}catch(e){if(e&&e.name!=="AbortError")alert("Gagal membagikan. Pakai tombol WA (link PDF).")}};
 bL.onclick=async function(){if(!WA_NO)return;var b=this,t=b.textContent,w=window.open("","_blank");b.disabled=true;b.textContent="Mengunggah PDF…";
-  try{var up=window.opener&&window.opener.voUpload;if(!up)throw new Error("Buka ulang kontrak dari aplikasi VO.");
+  try{var op=window.opener||(window.parent!==window?window.parent:null),up=op&&op.voUpload;if(!up)throw new Error("Buka ulang kontrak dari aplikasi VO.");
     var d=PDF.output("datauristring").split(",")[1],r=await up(FN,"application/pdf",d);
     var u="https://wa.me/"+WA_NO+"?text="+encodeURIComponent(WA_MSG+"\\n\\nKontrak (PDF): "+r.url);if(w)w.location.href=u;else location.href=u;box.hidden=true}
   catch(e){if(w)w.close();alert("Gagal mengunggah PDF: "+(e&&e.message||"cek koneksi"))}
   b.disabled=false;b.textContent=t};
 document.getElementById("dlPdf").onclick=async function(){var b=this,t=b.textContent;b.disabled=true;b.textContent="Menyiapkan PDF…";
-  try{(await buatPdf(b)).save(FN)}catch(e){alert("PDF gagal dibuat (cek koneksi internet). Pakai tombol Cetak → Simpan sebagai PDF.")}
+  try{simpan(await buatPdf(b))}catch(e){alert("PDF gagal dibuat (cek koneksi internet). Pakai tombol Cetak → Simpan sebagai PDF.")}
   b.disabled=false;b.textContent=t};
 <\/script>
 </body></html>`;
 }
 window.voUpload=(name,mime,data)=>call("upload",{name,mime,data});   // dipakai jendela kontrak untuk upload PDF (kirim link via WA)
 function waKontrak(k){return fill(S().wa.kontrak,{nama:k.nama||kNm(k),perusahaan:kNm(k),paket:k.paket||"",mulai:fmtD(k.mulai),habis:fmtD(k.habis),lokasi:lokNm(k.lokasi)})}
+window.dFile=dFile;
+window.ktClose=()=>{const v=document.getElementById("ktView");if(v)v.remove();document.body.style.overflow=""};
 async function cetakKontrak(k,o){
-  const w=window.open("","_blank");if(!w){toast("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");return}
-  w.document.write("<p style='font-family:sans-serif;padding:20px'>Menyiapkan kontrak…</p>");
+  window.ktClose();const v=document.createElement("div");v.id="ktView";v.style.cssText="position:fixed;inset:0;z-index:9999;background:#e9ebef;display:flex;flex-direction:column";
+  v.innerHTML='<p style="font:14px system-ui;padding:20px;margin:0">Menyiapkan kontrak…</p>';document.body.appendChild(v);document.body.style.overflow="hidden";
   try{if(o.qr!==false)await loadQR();try{const b=await (await fetch("icons/vorent-logo.png")).blob();o.logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}catch(_){}
-    w.document.open();w.document.write(kontrakHtml(k,o));w.document.close()}catch(e){w.close();toast(e.message)}
+    const f=document.createElement("iframe");f.style.cssText="flex:1;border:0;width:100%;height:100%;background:#e9ebef";f.setAttribute("title","Kontrak");f.srcdoc=kontrakHtml(k,o);v.innerHTML="";v.appendChild(f)}catch(e){window.ktClose();toast(e.message)}
 }
 
 /* ---------- import klien dari Excel (data lama) ---------- */
