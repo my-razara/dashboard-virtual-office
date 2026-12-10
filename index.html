@@ -119,6 +119,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .note{font-size:12.5px;color:var(--ink-3);margin:8px 0 0}
 .banner{background:var(--acc-soft);color:var(--acc-ink);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:12px}
 .banner.w{background:var(--warn-soft);color:var(--warn-ink)}
+.sewaB{display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:9px 12px;font-size:13px;margin:-4px 0 4px;line-height:1.4}.sewaB.ok{background:var(--ok-soft);color:var(--ok-ink)}.sewaB.w{background:var(--warn-soft);color:var(--warn-ink)}.sewaB.bad{background:var(--bad-soft);color:var(--bad-ink)}
 .dupb{background:var(--warn-soft);color:var(--warn-ink);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:5px;margin:0 0 12px;overflow-wrap:anywhere}.dupb a{color:inherit}.dupb small{opacity:.85}.dupb .t{font-size:11px}
 .t.dup{background:var(--warn-soft);color:var(--warn-ink)}
 /* kalender */
@@ -570,6 +571,15 @@ function kTag(k){const s=kState(k),d=k.habis?daysTo(k.habis):0;
   return s==="baru"?`<span class="t b">Lengkapi</span>`:s==="berhenti"?`<span class="t m">Berhenti</span>`:s==="lewat"?`<span class="t bad">lewat ${-d} hari</span>`:s==="habis"?`<span class="t w">${d?d+" hari lagi":"habis hari ini"}</span>`:`<span class="t ok">Aktif</span>`}
 const usedJam=(kid,ym,skip)=>D.booking.filter(b=>b.klien===kid&&b.id!==skip&&String(b.tgl).slice(0,7)===ym).reduce((s,b)=>s+N(b.jamGratis),0);
 const sDays=s=>-daysTo(s.tgl);
+function sewaInfo(k){   // kotak info masa sewa di form surat: aktif -> boleh diterima, lewat -> jangan
+  if(!k)return "";
+  const s=kState(k),d=k.habis?daysTo(k.habis):0,tg=k.habis?fmtD(k.habis):"";
+  const [c,ic,tx]=s==="berhenti"?["bad","⛔",`Klien berhenti sewa${tg?" (habis "+tg+")":""}. <b>Jangan diterima.</b>`]
+    :s==="baru"?["w","⚠️","Masa sewa belum diisi. Lengkapi data sewa dulu."]
+    :s==="lewat"?["bad","⛔",`Sewa sudah berakhir <b>${tg}</b> (lewat ${-d} hari). <b>Jangan diterima.</b>`]
+    :s==="habis"?["w","⏳",`Sewa berakhir <b>${tg}</b> (${d?d+" hari lagi":"hari ini"}). Boleh diterima, ingatkan perpanjang.`]
+    :["ok","✅",`Sewa aktif sampai <b>${tg}</b> (${d} hari lagi). Boleh diterima.`];
+  return `<div class="sewaB ${c}"><span>${ic}</span><span>${tx}</span></div>`}
 const tOpen=t=>!t.lunas;
 
 /* ---------- tampilan umum ---------- */
@@ -1511,7 +1521,7 @@ function openEd(kind,rec){
       <p class="hint full">Tanggal habis langsung maju dan tagihan perpanjangan dibuat (status belum bayar).</p>`;
   }
   if(kind==="surat"){
-    h=`<label class="f full">Klien ${RQ}<select name="klien">${kOpts(r.klien||"")}</select></label>
+    h=`<label class="f full">Klien ${RQ}<select name="klien">${kOpts(r.klien||"")}</select></label><div class="full" id="sSewa"></div>
       <label class="f">Tanggal datang ${RQ}<input type="date" name="tgl" value="${esc(r.tgl||TODAY)}"></label><label class="f">Jenis<select name="jenis">${opt([["Surat","Surat"],["Paket","Paket"],["Dokumen","Dokumen"]],r.jenis||"Surat")}</select></label>
       <label class="f">Jumlah<input type="number" name="jml" min="1" max="999" value="${esc(N(r.jml)||1)}"><span class="hint">Beberapa surat/paket dari PT yang sama? Cukup 1 catatan, isi jumlahnya.</span></label>
       <label class="f full">Pengirim<input name="dari" list="dlDari" value="${esc(r.dari||"")}" maxlength="120" placeholder="mis. KPP Pratama, Bank BCA, BPJS, JNE"><datalist id="dlDari">${[...new Set(D.surat.map(s=>s.dari).filter(Boolean))].slice(0,60).map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
@@ -1573,6 +1583,7 @@ function edSync(src){
   if(k==="tagihan"&&F.pphJ){const nom=mv(fv("nominal")),b=pphBase(nom,fv("klien")),j=F.pphJ.value;
     if(j==="10"||j==="2")F.pph.value=mf(Math.round(b*(j==="10"?.1:.02)));else if(j==="0")F.pph.value="";
     F.pph.readOnly=j!=="x";const pp=mv(F.pph.value),h=$("#pphH");if(h)h.textContent=nom?"Dasar (harga tanpa PPN) "+rp(b)+(pp?" · diterima "+rp(nom-pp):""):""}
+  if(k==="surat"){const el=$("#sSewa");if(el)el.innerHTML=sewaInfo(kById(fv("klien")))}
   if(k==="pj"){const n=lamaVal(),dari=addD(ED.rec.habis,1);F.habisBaru.value=n>0?fmtD(addD(addMo(dari,n),-1)):"–"}
   if(k==="booking"){
     if(src==="lokasi"){const L=lokOf(fv("lokasi"))||{ruang:[]};F.ruang.innerHTML=opt(L.ruang.map(x=>[x.id,x.n+(x.kap?" · "+x.kap+" orang":"")+(N(x.harga)?" · "+rp(x.harga)+"/jam":"")]),"")}
